@@ -10,5 +10,5 @@ import Database from 'better-sqlite3';
 const db = new Database(process.env.DB_FILE ?? 'bloob.db');
 db.pragma('foreign_keys = ON');
 db.exec(fs.readFileSync('sql/schema.sql', 'utf-8'));
-db.exec(fs.readFileSync('seed.sql', 'utf-8'));
+db.exec(fs.readFileSync('sql/seed.sql', 'utf-8'));
 console.log('Database ready!');
