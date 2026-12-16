@@ -8,7 +8,7 @@ export function signToken(userId) {
 }
 
 export function requireAuth(req, res, next) {
-    const header = req.header.authorization ?? '';
+    const header = req.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     let user;
 
