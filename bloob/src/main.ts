@@ -12,7 +12,34 @@ window.addEventListener('resize', resize);
 resize();
 
 const WORLD = 4000; // Le monde est 4000 x 4000, plus grand que l'écran
-const player = { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300};
+
+//--- Joueur ---- HEALTH, GAME OVER, RESTART
+
+function createPlayer(){
+  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 3, maxHp: 3};
+}
+const player = createPlayer();
+
+type State = 'playing' | 'gameover';
+let state: State = 'playing';
+let survived = 0; // temps de survie pour ce niveau
+let invuln = 0; // Temps de non vulnérabilité
+
+// ----------- Recommencer la partie -------------- //
+function reset(){
+  Object.assign(player, createPlayer());
+  enemies.length = 0;
+  enemySpeedMul = 1;
+  spawnTimer = 0;
+  survived = 0;
+  invuln = 0;
+  state = 'playing';
+}
+
+window.addEventListener('keydown', (e) => {
+  if(e.code === 'Space' && state === 'gameover') reset();
+})
+
 const mouse = {x: 0, y: 0};
 window.addEventListener('mousemove', (e) => {
   mouse.x = e.clientX;
@@ -47,6 +74,11 @@ function spawnEnemy(){
 }
 
 function update(dt: number) {
+
+  if(state !== 'playing') return;
+  survived += dt;
+  invuln = Math.max(0, invuln - dt);
+
   // La caméra est centré sur le Player, alors la souris offset du centre de l'écran. Le centre correspond à la direction du Player
   const dx = mouse.x - canvas.width / 2;
   const dy = mouse.y - canvas.height / 2;
@@ -75,6 +107,18 @@ function update(dt: number) {
     e.x += (ex / d) * e.speed * enemySpeedMul * dt;
     e.y += (ey / d) * e.speed * enemySpeedMul * dt;
   }
+
+  for(let i = enemies.length - 1; i >= 0; i--){
+    const e = enemies[i];
+    const touching = Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r;
+
+    if(touching && invuln === 0){
+      player.hp -= 1;
+      invuln = 1;
+      enemies.splice(i, 1);
+      if(player.hp <= 0) state = 'gameover';
+    }
+  }
 }
 
 function render(){
@@ -86,7 +130,24 @@ function render(){
 
   drawGrid();
   for (const e of enemies) drawCircle(e.x, e.y, e.r, '#e94560');
-  drawCircle(player.x, player.y, player.r, '#4ecdc4');
+  const flashing = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
+  drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
+
+  ctx.restore();
+
+  ctx.fillStyle = 'white';
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`HP: ${player.hp}/${player.maxHp}`, 20, 30);
+  ctx.fillText(`Time: ${survived.toFixed(1)}s`, 20, 58);
+
+  if(state === 'gameover'){
+    ctx.textAlign = 'center';
+    ctx.font = '48px sans-serif';
+    ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Press Space to restart', canvas.width / 2, canvas.height / 2 + 40);
+  }
 }
 
 function drawCircle(x: number, y: number, r: number, color: string){
