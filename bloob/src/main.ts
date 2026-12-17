@@ -20,7 +20,7 @@ function createPlayer(){
 }
 const player = createPlayer();
 
-type State = 'playing' | 'gameover';
+type State = 'playing'| 'upgrade' | 'gameover';
 let state: State = 'playing';
 let survived = 0; // temps de survie pour ce niveau
 let invuln = 0; // Temps de non vulnérabilité
@@ -34,11 +34,22 @@ function reset(){
   survived = 0;
   invuln = 0;
   state = 'playing';
+  level = 1;
+  picked.length = 0;
 }
 
 window.addEventListener('keydown', (e) => {
-  if(e.code === 'Space' && state === 'gameover') reset();
-})
+ if (state === 'gameover' && e.code === 'Space') {
+    reset();
+ } else if (state === 'upgrade') {
+    const choice = choices[Number(e.key) - 1]; // keys 1, 2, 3
+      if (choice) {
+        choice.apply();
+        picked.push(choice.id);
+        state = 'playing';
+      }
+    }
+});
 
 const mouse = {x: 0, y: 0};
 window.addEventListener('mousemove', (e) => {
@@ -73,11 +84,45 @@ function spawnEnemy(){
   });
 }
 
+const LEVEL_TIME = 20; // Seconde par level
+let level = 1;
+const picked: string[] = []; // ids des upgrades choisis pour ce level
+
+//---------Choix des upgrades -----------//
+
+interface Upgrade { id: string; name: string; apply: () => void; }
+
+const UPGRADES: Upgrade[] = [
+  {id: 'speed', name: '15% speed', apply: () => { player.speed *= 1.15 }},
+  {id: 'hp', name: '+1 max HP and heal fully', apply: () => {player.maxHp += 1; player.hp = player.maxHp; }},
+  {id: 'small', name: 'Smaller body (-10%)', apply: () => { enemySpeedMul *= 0.9; }},
+];
+
+let choices: Upgrade[] = [];
+function pick3(): Upgrade[] {
+ const pool = [...UPGRADES];
+ const out: Upgrade[] = [];
+ while (out.length < 3 && pool.length > 0) {
+ out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+ }
+ return out;
+}
+
+function offerUpgrades(){
+  choices = pick3();
+  state = 'upgrade';
+}
+
 function update(dt: number) {
 
   if(state !== 'playing') return;
   survived += dt;
   invuln = Math.max(0, invuln - dt);
+
+  if(survived >= level * LEVEL_TIME){
+    level++;
+    offerUpgrades();
+  }
 
   // La caméra est centré sur le Player, alors la souris offset du centre de l'écran. Le centre correspond à la direction du Player
   const dx = mouse.x - canvas.width / 2;
@@ -97,7 +142,7 @@ function update(dt: number) {
   spawnTimer -= dt; // Timer de l'ennemi réduite
   if(spawnTimer <= 0 && enemies.length < MAX_ENEMIES){
     spawnEnemy();
-    spawnTimer = SPAWN_INTERVAL; // le temps qu'il spawn (1.2 sec)
+    spawnTimer = Math.max(0.3, SPAWN_INTERVAL - level * 0.1); // le temps qu'il spawn (1.2 sec)
   }
 
   for (const e of enemies){
@@ -147,6 +192,23 @@ function render(){
     ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
     ctx.font = '20px sans-serif';
     ctx.fillText('Press Space to restart', canvas.width / 2, canvas.height / 2 + 40);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.font = '20px sans-serif';
+  ctx.fillText(`Lvel: ${level}`, 20, 86);
+
+  if(state === 'upgrade'){
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'center';
+    ctx.font = '36px sans-serif';
+    ctx.fillText(`Level ${level}: pick and upgrade`, canvas.width / 2, canvas.height / 2 - 60);
+    ctx.font = '24px sans-serif';
+    choices.forEach((c,i) => {
+      ctx.fillText(`${i + 1}. ${c.name}`, canvas.width / 2, canvas.height / 2 + i * 40);
+    });
   }
 }
 
