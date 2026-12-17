@@ -196,20 +196,47 @@ function render(){
 
   ctx.textAlign = 'left';
   ctx.font = '20px sans-serif';
-  ctx.fillText(`Lvel: ${level}`, 20, 86);
+  ctx.fillText(`Level: ${level}`, 20, 86);
 
-  if(state === 'upgrade'){
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  if (state === 'upgrade') {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const w = Math.min(420, canvas.width - 40);
+    const h = 64;
+    const gap = 16;
+    const top = cy - (choices.length * (h + gap) - gap) / 2;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = 'white';
+
     ctx.textAlign = 'center';
-    ctx.font = '36px sans-serif';
-    ctx.fillText(`Level ${level}: pick and upgrade`, canvas.width / 2, canvas.height / 2 - 60);
-    ctx.font = '24px sans-serif';
-    choices.forEach((c,i) => {
-      ctx.fillText(`${i + 1}. ${c.name}`, canvas.width / 2, canvas.height / 2 + i * 40);
-    });
-  }
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.fillText(`Level ${level}: pick an upgrade`, cx, top - 50);
+
+    choices.forEach((c, i) => {
+      const y = top + i * (h + gap);
+
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, y, w, h, 14);
+      ctx.fillStyle = '#25254a';
+      ctx.fill();
+      ctx.strokeStyle = '#4ecdc4';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ecdc4';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(`${i + 1}`, cx - w / 2 + 32, y + h / 2);
+
+      ctx.fillStyle = 'white';
+      ctx.font = '20px sans-serif';
+      ctx.fillText(c.name, cx + 20, y + h / 2);
+  });
+
+  ctx.textBaseline = 'alphabetic';
+}
 }
 
 function drawCircle(x: number, y: number, r: number, color: string){
