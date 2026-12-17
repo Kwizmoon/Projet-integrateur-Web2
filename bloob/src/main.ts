@@ -1,60 +1,274 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+// Le canvas va toujours remplir la fenêtre
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const ctx = canvas.getContext('2d') !;
 
-<div class="ticks"></div>
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+window.addEventListener('resize', resize);
+resize();
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+const WORLD = 4000; // Le monde est 4000 x 4000, plus grand que l'écran
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+//--- Joueur ---- HEALTH, GAME OVER, RESTART
+
+function createPlayer(){
+  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 3, maxHp: 3};
+}
+const player = createPlayer();
+
+type State = 'playing'| 'upgrade' | 'gameover';
+let state: State = 'playing';
+let survived = 0; // temps de survie pour ce niveau
+let invuln = 0; // Temps de non vulnérabilité
+
+// ----------- Recommencer la partie -------------- //
+function reset(){
+  Object.assign(player, createPlayer());
+  enemies.length = 0;
+  enemySpeedMul = 1;
+  spawnTimer = 0;
+  survived = 0;
+  invuln = 0;
+  state = 'playing';
+  level = 1;
+  picked.length = 0;
+}
+
+window.addEventListener('keydown', (e) => {
+ if (state === 'gameover' && e.code === 'Space') {
+    reset();
+ } else if (state === 'upgrade') {
+    const choice = choices[Number(e.key) - 1]; // keys 1, 2, 3
+      if (choice) {
+        choice.apply();
+        picked.push(choice.id);
+        state = 'playing';
+      }
+    }
+});
+
+const mouse = {x: 0, y: 0};
+window.addEventListener('mousemove', (e) => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
+
+// Enemies
+
+interface Enemy { x: number, y: number, r: number; speed: number; }
+
+const MAX_ENEMIES = 40;
+const SPAWN_INTERVAL = 1.2;
+
+const enemies: Enemy[] = [];
+let spawnTimer = 0;
+let enemySpeedMul = 1; // Les upgrades vont les réduire plus tard
+
+function clamp(v: number, min: number, max: number){
+  return Math.max(min, Math.min(max, v));
+}
+
+function spawnEnemy(){
+  const angle = Math.random() * Math.PI * 2;
+  const dist = Math.max(canvas.width, canvas.height) / 2 + 50;
+
+  enemies.push({
+    x: clamp(player.x + Math.cos(angle) * dist, 0, WORLD),
+    y: clamp(player.y + Math.sin(angle) * dist, 0, WORLD),
+    r: 14,
+    speed: 120 + Math.random() * 60,
+  });
+}
+
+const LEVEL_TIME = 20; // Seconde par level
+let level = 1;
+const picked: string[] = []; // ids des upgrades choisis pour ce level
+
+//---------Choix des upgrades -----------//
+
+interface Upgrade { id: string; name: string; apply: () => void; }
+
+const UPGRADES: Upgrade[] = [
+  {id: 'speed', name: '15% speed', apply: () => { player.speed *= 1.15 }},
+  {id: 'hp', name: '+1 max HP and heal fully', apply: () => {player.maxHp += 1; player.hp = player.maxHp; }},
+  {id: 'small', name: 'Smaller body (-10%)', apply: () => { enemySpeedMul *= 0.9; }},
+];
+
+let choices: Upgrade[] = [];
+function pick3(): Upgrade[] {
+ const pool = [...UPGRADES];
+ const out: Upgrade[] = [];
+ while (out.length < 3 && pool.length > 0) {
+ out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+ }
+ return out;
+}
+
+function offerUpgrades(){
+  choices = pick3();
+  state = 'upgrade';
+}
+
+function update(dt: number) {
+
+  if(state !== 'playing') return;
+  survived += dt;
+  invuln = Math.max(0, invuln - dt);
+
+  if(survived >= level * LEVEL_TIME){
+    level++;
+    offerUpgrades();
+  }
+
+  // La caméra est centré sur le Player, alors la souris offset du centre de l'écran. Le centre correspond à la direction du Player
+  const dx = mouse.x - canvas.width / 2;
+  const dy = mouse.y - canvas.height / 2;
+  const dist = Math.hypot(dx,dy);
+  const speed = player.speed;
+
+  if(dist > 10){
+    player.x += (dx/dist) * speed * dt;
+    player.y += (dy/dist) * speed * dt;
+  }
+
+  // Garder le player dans le monde
+  player.x = Math.max(player.r, Math.min(WORLD - player.r, player.x));
+  player.y = Math.max(player.r, Math.min(WORLD - player.r, player.y));
+
+  spawnTimer -= dt; // Timer de l'ennemi réduite
+  if(spawnTimer <= 0 && enemies.length < MAX_ENEMIES){
+    spawnEnemy();
+    spawnTimer = Math.max(0.3, SPAWN_INTERVAL - level * 0.1); // le temps qu'il spawn (1.2 sec)
+  }
+
+  for (const e of enemies){
+    const ex = player.x - e.x;
+    const ey = player.y - e.y;
+    const d = Math.hypot(ex, ey) || 1
+    e.x += (ex / d) * e.speed * enemySpeedMul * dt;
+    e.y += (ey / d) * e.speed * enemySpeedMul * dt;
+  }
+
+  for(let i = enemies.length - 1; i >= 0; i--){
+    const e = enemies[i];
+    const touching = Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r;
+
+    if(touching && invuln === 0){
+      player.hp -= 1;
+      invuln = 1;
+      enemies.splice(i, 1);
+      if(player.hp <= 0) state = 'gameover';
+    }
+  }
+}
+
+function render(){
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(0,0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.translate(canvas.width / 2 - player.x, canvas.height / 2 - player.y);
+
+  drawGrid();
+  for (const e of enemies) drawCircle(e.x, e.y, e.r, '#e94560');
+  const flashing = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
+  drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
+
+  ctx.restore();
+
+  ctx.fillStyle = 'white';
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`HP: ${player.hp}/${player.maxHp}`, 20, 30);
+  ctx.fillText(`Time: ${survived.toFixed(1)}s`, 20, 58);
+
+  if(state === 'gameover'){
+    ctx.textAlign = 'center';
+    ctx.font = '48px sans-serif';
+    ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Press Space to restart', canvas.width / 2, canvas.height / 2 + 40);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.font = '20px sans-serif';
+  ctx.fillText(`Level: ${level}`, 20, 86);
+
+  if (state === 'upgrade') {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const w = Math.min(420, canvas.width - 40);
+    const h = 64;
+    const gap = 16;
+    const top = cy - (choices.length * (h + gap) - gap) / 2;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.fillText(`Level ${level}: pick an upgrade`, cx, top - 50);
+
+    choices.forEach((c, i) => {
+      const y = top + i * (h + gap);
+
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, y, w, h, 14);
+      ctx.fillStyle = '#25254a';
+      ctx.fill();
+      ctx.strokeStyle = '#4ecdc4';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ecdc4';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(`${i + 1}`, cx - w / 2 + 32, y + h / 2);
+
+      ctx.fillStyle = 'white';
+      ctx.font = '20px sans-serif';
+      ctx.fillText(c.name, cx + 20, y + h / 2);
+  });
+
+  ctx.textBaseline = 'alphabetic';
+}
+}
+
+function drawCircle(x: number, y: number, r: number, color: string){
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawGrid(){
+  ctx.strokeStyle = '#2a2a4a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for(let i = 0; i <= WORLD; i += 100){
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, WORLD);
+    ctx.moveTo(0, i);
+    ctx.lineTo(WORLD, i);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = '#e94560'; // World border
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, WORLD, WORLD); // 0, 0, 400, 400
+}
+
+let last = performance.now();
+function frame(now: number){
+  const dt = Math.min((now - last) / 1000, 0.05); // Seconds since last frame, capped
+  last = now;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
