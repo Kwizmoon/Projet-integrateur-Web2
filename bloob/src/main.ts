@@ -1,3 +1,18 @@
+const music = new Audio('/Arcade_Music.mp3');
+const deathSound = new Audio('/boop.mp3');
+
+music.loop = true;
+music.volume = 0.3;
+
+deathSound.volume = 0.6;
+
+function startMusic(){
+  if(music.paused) music.play().catch((e) => console.log(e));
+}
+
+window.addEventListener('pointerdown', startMusic);
+window.addEventListener('keydown', startMusic);
+
 // Le canvas va toujours remplir la fenêtre
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -16,12 +31,12 @@ const WORLD = 4000; // Le monde est 4000 x 4000, plus grand que l'écran
 //--- Joueur ---- HEALTH, GAME OVER, RESTART
 
 function createPlayer(){
-  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 3, maxHp: 3};
+  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 1000, maxHp: 1000};
 }
 const player = createPlayer();
 
-type State = 'playing'| 'upgrade' | 'gameover';
-let state: State = 'playing';
+type State = 'menu' | 'playing'| 'upgrade' | 'gameover';
+let state: State = 'menu';
 let survived = 0; // temps de survie pour ce niveau
 let invuln = 0; // Temps de non vulnérabilité
 
@@ -36,6 +51,8 @@ function reset(){
   state = 'playing';
   level = 1;
   picked.length = 0;
+  music.currentTime = 0;
+  startMusic();
 }
 
 window.addEventListener('keydown', (e) => {
@@ -159,9 +176,18 @@ function update(dt: number) {
 
     if(touching && invuln === 0){
       player.hp -= 1;
-      invuln = 1;
+      invuln = 0;
       enemies.splice(i, 1);
-      if(player.hp <= 0) state = 'gameover';
+
+      const son = deathSound.cloneNode() as HTMLAudioElement;
+      son.volume = 0.6;
+      son.currentTime = 0.4
+      son.play().catch((e) => console.log(e));
+
+      if(player.hp <= 0) {
+        state = 'gameover';
+        music.pause();
+      }
     }
   }
 }
@@ -179,6 +205,8 @@ function render(){
   drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
 
   ctx.restore();
+
+  if(state === 'menu') return;
 
   ctx.fillStyle = 'white';
   ctx.font = '20px sans-serif';
@@ -272,3 +300,13 @@ function frame(now: number){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+const startButton = document.getElementById('start') as HTMLButtonElement;
+const title = document.getElementById('title') as HTMLElement;
+
+startButton.addEventListener('click', () => {
+  reset();
+  startMusic();
+  startButton.hidden = true;
+  title.hidden = true;
+});
