@@ -30,10 +30,10 @@ function goToRegister() {
     
     <form class="auth" @submit.prevent="submit">
         <input type="text" v-model="username" placeholder="Username" />
-        <input type="text" v-model="password" placeholder="Password" />
+        <input type="password" v-model="password" placeholder="Password" />
         <p class="error"> {{ error }}</p>
         <button type="submit">Sign in</button>
     </form>
-    
+
 </template>
 

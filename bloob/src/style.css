@@ -1,0 +1,81 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background:
+#111; }
+canvas { display: block; }
+
+#start {
+    position: fixed;
+    top: 60%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 18px 60px;
+    font: bold 28px sans-serif;
+    color: #1a1a2e;
+    background: #4ecdc4;
+    border: 0;
+    border-radius: 40px;
+    cursor: pointer;
+}
+#start:hover { filter: brightness(1.15); }
+
+#title {
+    position: fixed;
+    top: 25%;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    font: bold clamp(64px, 15vw, 160px) sans-serif;
+    color: #4ecdc4;
+    text-shadow: 0 6px 0 #1f6f69;
+}
+
+/* ---------LOGIN--------- */
+.auth {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 320px;
+  max-width: 90vw;
+  margin: 100px auto 0;
+  padding: 32px;
+  background: #243245;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.auth input {
+  padding: 12px 14px;
+  font-size: 16px;
+  color: white;
+  background: #1E293A;          
+  border: 1px solid #2d3748;    
+  border-radius: 3px;
+  outline: none;
+}
+
+.auth input::placeholder { color: #64748b; }
+
+.auth input:focus { border-color: #4ecdc4; }
+
+.auth button { 
+    padding: 12px; 
+    color: white;
+    background: #20B2AA;
+    border: none;
+    border-radius: 4px;
+    transition: 0.2s;
+}
+.auth button:hover { 
+    filter: brightness(1.15);
+    transform: scaleX(1.02) scaleY(1.02);
+}
+.auth button:active {
+    transform: scaleX(0.98) scaleY(0.98);
+}
+
+.error {
+  min-height: 1.2em; /* keeps the space even when empty, so the form doesn't jump */
+  margin: 0;
+  color: #e94560;
+  font-size: 14px;
+}
