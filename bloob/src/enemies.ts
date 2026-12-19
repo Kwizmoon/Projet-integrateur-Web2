@@ -11,6 +11,7 @@ export class Projectile {
   x: number; y: number; vx: number; vy: number;
   r = 6;
   life = 4; // secondes
+  color = '#ff9f43';
 
   constructor(x: number, y: number, vx: number, vy: number) {
     this.x = x; this.y = y; this.vx = vx; this.vy = vy;
@@ -31,7 +32,7 @@ export class Projectile {
   draw(ctx: CanvasRenderingContext2D) {
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-    ctx.fillStyle = '#ff9f43';
+    ctx.fillStyle = this.color;
     ctx.fill();
   }
 }
