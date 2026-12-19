@@ -47,7 +47,7 @@ authRouter.post('/login', (req, res) => {
     if (typeof username !== 'string' || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
         errors.username = '3 to 20 letters, digits or underscores';     
     }
-    if (password.length < 6) {      
+    if (typeof password !== 'string' || password.length < 6) {      
         errors.password = 'At least 6 characters';
     }     
     if (Object.keys(errors).length > 0) {
@@ -57,10 +57,13 @@ authRouter.post('/login', (req, res) => {
 
     // Check si username exist et password
     const userValid = db.prepare('SELECT id, username, password_hash, role FROM users WHERE username = ?').get(username);
+    if (!userValid) {
+        res.status(401).json({ error: {message: 'Invalid username'}});
+        return;
+    }
     const passwordValid = bcrypt.compareSync(password, userValid.password_hash);
-
-    if (!userValid || !passwordValid) {
-        res.status(401).json({ error: {message: 'Invalid username or password'}});
+    if (!passwordValid) {
+        res.status(401).json({ error: {message: 'Invalid password'}});
         return;
     }
 
