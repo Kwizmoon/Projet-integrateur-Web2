@@ -79,8 +79,8 @@ function start(){
   powerTime = 0;
   popups.length = 0;
   randomPotion();
+  trail.length = 0;
 
-  
 }
 
 window.addEventListener('keydown', (e) => {
@@ -127,6 +127,10 @@ const MAX_POTIONS = 6;
 const POTION_INTERVAL = 8; // Nouvelle potions toutes les 8 secondes
 const SPEED_BONUS = 1.1; // Le boost 10%
 const SPEED_TIME = 8;
+
+interface TrailPoint { x: number; y: number; life: number }
+const trail: TrailPoint[] = [];
+const TRAIL_LIFE = 0.5; // sec avant qu'un point disparaît
 
 let level = 1;
 const picked: string[] = []; // ids des upgrades choisis pour ce level
@@ -181,6 +185,13 @@ function update(dt: number) {
   // Garder le player dans le monde
   player.x = Math.max(player.r, Math.min(WORLD - player.r, player.x));
   player.y = Math.max(player.r, Math.min(WORLD - player.r, player.y));
+
+  if(speedBoost > 0) trail.push({ x: player.x, y: player.y, life: TRAIL_LIFE});
+
+  for(let i = trail.length - 1; i >= 0; i--){
+    trail[i].life -= dt;
+    if(trail[i].life <= 0) trail.splice(i, 1);
+  }
 
   if(level >= BOSS_LEVEL && !bossSpawned){
     enemies.push(createBoss(player, canvas.width, canvas.height));
@@ -326,6 +337,16 @@ function render(){
   // Design des ennemis
   for (const e of enemies) e.draw(ctx);
   for (const p of projectiles) p.draw(ctx);
+
+  // Speed trail
+  for (const t of trail) {
+  const k = t.life / TRAIL_LIFE; // 1 au début, 0 à la fin
+  ctx.globalAlpha = k * 0.5;
+  drawCircle(t.x, t.y, player.r * k, '#3498db');
+  }
+  ctx.globalAlpha = 1;
+
+  // Player
   const flashing = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
   drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
 
