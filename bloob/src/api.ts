@@ -17,3 +17,19 @@ export async function register(username: string, password: string) {
     });
     return res;
 }
+
+export async function getUser() {
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+
+    const res = await fetch(API + '/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const body = await res.json();
+    return body.data.user as {id: number; username: string; role: 'player' | 'admin'};  
+}
+
+export function logout() {
+    localStorage.removeItem('token');
+}
