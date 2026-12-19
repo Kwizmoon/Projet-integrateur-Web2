@@ -1,9 +1,10 @@
+import { hud } from './hud';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const title = document.getElementById('title') as HTMLElement;
 
 startButton.addEventListener('click', () => {
-  reset();
+  start();
   startMusic();
   startButton.hidden = true;
   title.hidden = true;
@@ -21,9 +22,6 @@ deathSound.volume = 0.6;
 function startMusic(){
   if(music.paused) music.play().catch((e) => console.log(e));
 }
-
-window.addEventListener('pointerdown', startMusic);
-window.addEventListener('keydown', startMusic);
 
 // Le canvas va toujours remplir la fenêtre
 
@@ -52,8 +50,8 @@ let state: State = 'menu';
 let survived = 0; // temps de survie pour ce niveau
 let invuln = 0; // Temps de non vulnérabilité
 
-// ----------- Recommencer la partie -------------- //
-function reset(){
+// ----------- Commencer la partie -------------- //
+function start(){
   Object.assign(player, createPlayer());
   enemies.length = 0;
   enemySpeedMul = 1;
@@ -65,11 +63,14 @@ function reset(){
   picked.length = 0;
   music.currentTime = 0;
   startMusic();
+  orbs.length = 0;
+  xp = 0;
+  xpNeeded = 5;
 }
 
 window.addEventListener('keydown', (e) => {
  if (state === 'gameover' && e.code === 'Space') {
-    reset();
+    start();
  } else if (state === 'upgrade') {
     const choice = choices[Number(e.key) - 1]; // keys 1, 2, 3
       if (choice) {
@@ -96,6 +97,15 @@ const SPAWN_INTERVAL = 1.2;
 const enemies: Enemy[] = [];
 let spawnTimer = 0;
 let enemySpeedMul = 1; // Les upgrades vont les réduire plus tard
+
+
+// Variables d'XP / cercles
+
+interface Orb { x: number; y: number; r: number; }
+const orbs: Orb[] = [];
+const ORB_XP = 1;
+let xp = 0;
+let xpNeeded = 5;
 
 function clamp(v: number, min: number, max: number){
   return Math.max(min, Math.min(max, v));
@@ -148,11 +158,6 @@ function update(dt: number) {
   survived += dt;
   invuln = Math.max(0, invuln - dt);
 
-  if(survived >= level * LEVEL_TIME){
-    level++;
-    offerUpgrades();
-  }
-
   // La caméra est centré sur le Player, alors la souris offset du centre de l'écran. Le centre correspond à la direction du Player
   const dx = mouse.x - canvas.width / 2;
   const dy = mouse.y - canvas.height / 2;
@@ -189,7 +194,8 @@ function update(dt: number) {
     if(touching && invuln === 0){
       player.hp -= 1;
       invuln = 0;
-      enemies.splice(i, 1);
+      enemies.splice(i, 1); // Ennemi meurt
+      orbs.push({ x: e.x, y: e.y, r: 6});
 
       const son = deathSound.cloneNode() as HTMLAudioElement;
       son.volume = 0.6;
@@ -199,6 +205,20 @@ function update(dt: number) {
       if(player.hp <= 0) {
         state = 'gameover';
         music.pause();
+      }
+    }
+  }
+
+  for(let i = orbs.length - 1; i >= 0; i--){
+    const o = orbs[i];
+    if(Math.hypot(o.x - player.x, o.y - player.y) < o.r + player.r){
+      orbs.splice(i, 1);
+      xp += ORB_XP;
+      if(xp >= xpNeeded){
+        xp -= xpNeeded;
+        xpNeeded = Math.ceil(xpNeeded * 1.3);
+        level++;
+        offerUpgrades();
       }
     }
   }
@@ -212,6 +232,11 @@ function render(){
   ctx.translate(canvas.width / 2 - player.x, canvas.height / 2 - player.y);
 
   drawGrid();
+
+  // Design des orbs pour XP
+  for (const o of orbs) drawCircle(o.x, o.y, o.r, '#f5d442');
+
+  // Design des ennemis
   for (const e of enemies) drawCircle(e.x, e.y, e.r, '#e94560');
   const flashing = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
   drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
@@ -223,8 +248,8 @@ function render(){
   ctx.fillStyle = 'white';
   ctx.font = '20px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`HP: ${player.hp}/${player.maxHp}`, 20, 30);
-  ctx.fillText(`Time: ${survived.toFixed(1)}s`, 20, 58);
+  //ctx.fillText(`HP: ${player.hp}/${player.maxHp}`, 20, 30);
+  //ctx.fillText(`Time: ${survived.toFixed(1)}s`, 20, 58);
 
   if(state === 'gameover'){
     ctx.textAlign = 'center';
@@ -236,7 +261,7 @@ function render(){
 
   ctx.textAlign = 'left';
   ctx.font = '20px sans-serif';
-  ctx.fillText(`Level: ${level}`, 20, 86);
+ // ctx.fillText(`Level: ${level}`, 20, 86);
 
   if (state === 'upgrade') {
     const cx = canvas.width / 2;
@@ -310,8 +335,15 @@ function frame(now: number){
   update(dt);
   render();
   requestAnimationFrame(frame);
+  hud.hp = player.hp;
+  hud.maxHp = player.maxHp;
+  hud.time = survived;
+  hud.level = level;
+  hud.xp = xp;
+  hud.xpNeeded = xpNeeded;
+  hud.state = state;
 }
 requestAnimationFrame(frame);
 
 
-//reset();
+//start();
