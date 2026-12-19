@@ -43,39 +43,90 @@ canvas { display: block; }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
+.auth h1 {
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+
+}
+
+.auth .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: white;
+}
+
 .auth input {
   padding: 12px 14px;
   font-size: 16px;
   color: white;
-  background: #1E293A;          
-  border: 1px solid #2d3748;    
+  background: #1e293a;
+  border: 1px solid #2d3748;
   border-radius: 3px;
   outline: none;
 }
 
-.auth input::placeholder { color: #64748b; }
-
-.auth input:focus { border-color: #4ecdc4; }
-
-.auth button { 
-    padding: 12px; 
-    color: white;
-    background: #20B2AA;
-    border: none;
-    border-radius: 4px;
-    transition: 0.2s;
+.auth input::placeholder {
+  color: #64748b;
 }
-.auth button:hover { 
-    filter: brightness(1.15);
-    transform: scaleX(1.02) scaleY(1.02);
+
+.auth input:focus {
+  border-color: #4ecdc4;
 }
+
+.auth button[type="submit"]{
+  padding: 12px;
+  color: white;
+  background: #20b2aa;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.auth button:hover {
+  filter: brightness(1.15);
+  transform: scale(1.02);
+}
+
 .auth button:active {
-    transform: scaleX(0.98) scaleY(0.98);
+  transform: scale(0.98);
 }
+
+.auth .link-btn {
+    display: flex;
+    flex-direction: column;
+    width: fit-content;
+    align-self: center;
+    background: none;
+    border: none;
+    color: white;
+    text-decoration: underline;
+}
+
+.auth .link-btn:hover {
+    transform: scale(1);
+    color: rgb(81, 81, 205);
+}
+
 
 .error {
-  min-height: 1.2em; /* keeps the space even when empty, so the form doesn't jump */
   margin: 0;
   color: #e94560;
   font-size: 14px;
+}
+
+.auth .input-error {
+    font-size: small;
+    color: #e94560;
 }
