@@ -1,6 +1,6 @@
 import { hud , actions } from './hud';
 import { pick3, type Upgrade } from './upgrades';
-import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, type Enemy, type Projectile } from './enemies';
+import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, Projectile, type Enemy } from './enemies';
 import { randomPotion, COLORS, POTION_INFO ,type Potion } from './potions';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
@@ -19,6 +19,7 @@ const deathSound = new Audio('/boop.mp3');
 const levelUpSound = new Audio('/levelup.mp3');
 const selectUpgrade = new Audio('/upgrade.mp3');
 const potionSound = new Audio('/potions.mp3');
+const gameOverSound = new Audio('/gameOver.mp3');
 
 music.loop = true;
 music.volume = 0.3;
@@ -57,7 +58,7 @@ const WORLD = 4000; // Le monde est 4000 x 4000, plus grand que l'écran
 //--- Joueur ---- HEALTH, GAME OVER, RESTART
 
 function createPlayer(){
-  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 100, maxHp: 100};
+  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 50, maxHp: 50, shots: 0};
 }
 const player = createPlayer();
 
@@ -97,6 +98,8 @@ function start(){
   healFx = 0;
   drawR = player.r;
   growFx = 0;
+  bullets.length = 0;
+  fireTimer = 0;
 
 }
 
@@ -164,6 +167,12 @@ const POPUP_TIME = 2;
 let drawR = player.r;
 let growFx = 0;
 const GROW_FX_TIME = 0.5;
+
+const bullets: Projectile[] = [];
+let fireTimer = 0;
+const SHOT_RADIUS = 400;
+const SHOT_INTERVAL = 1.2;
+const BULLET_SPEED = 650;
 
 
 
@@ -287,6 +296,35 @@ function update(dt: number) {
     }
   }
 
+  fireTimer -= dt;
+  if(player.shots > 0 && fireTimer <= 0){
+    const near = enemies.filter((e) => Math.hypot(e.x - player.x, e.y - player.y) < SHOT_RADIUS);
+    if(near.length > 0){
+      for(let k = 0; k < player.shots; k++){
+        const t = near[Math.floor(Math.random() * near.length)];
+        const a = Math.atan2(t.y - player.y, t.x - player.x);
+        const b = new Projectile(player.x, player.y, Math.cos(a) * BULLET_SPEED, Math.sin(a) * BULLET_SPEED);
+        b.color = '#4ecdc4';
+        b.r = 5;
+        b.life = 1.2;
+        bullets.push(b);
+      }
+      fireTimer = SHOT_INTERVAL;
+    }
+  }
+
+  for(let i = bullets.length - 1; i >= 0; i--){
+    const b = bullets[i];
+    b.update(dt);
+    const target = enemies.find((e) => b.hits(e));
+    if(target) {
+      bullets.splice(i, 1);
+      if(target.hit(1) && target.dead) killEnemy(target);
+    }else if (b.dead){
+      bullets.splice(i, 1);
+    }
+  }
+
   for(let i = orbs.length - 1; i >= 0; i--){
     const o = orbs[i];
     if(Math.hypot(o.x - player.x, o.y - player.y) < o.r + player.r){
@@ -346,6 +384,17 @@ function hurtPlayer() {
   if (player.hp <= 0) {
     state = 'gameover';
     music.pause();
+    playSound(gameOverSound);
+  }
+}
+
+function killEnemy(e: Enemy){
+  const i = enemies.indexOf(e);
+  if(i >= 0) enemies.splice(i, 1);
+  const n = e instanceof RedBoss ? 10 : 1;
+  for(let k = 0; k < n; k++){
+    const spread = n > 1 ? 60 : 0;
+    orbs.push({ x: e.x + (Math.random() - 0.5) * spread, y: e.y + (Math.random() - 0.5) * spread, r: 6 });
   }
 }
 
@@ -378,9 +427,12 @@ function render(){
   // Design des orbs pour XP
   for (const o of orbs) drawCircle(o.x, o.y, o.r, '#fff9dd');
 
-  // Design des ennemis
+  // Design des ennemis et leurs projectiles
   for (const e of enemies) e.draw(ctx);
   for (const p of projectiles) p.draw(ctx);
+
+  // Nos projectiles si on upgrade
+  for (const b of bullets) b.draw(ctx);
 
   // Speed trail
   for (const t of trail) {
@@ -457,14 +509,6 @@ function render(){
   ctx.fillStyle = 'white';
   ctx.font = '20px sans-serif';
   ctx.textAlign = 'left';
-
-  if(state === 'gameover'){
-    ctx.textAlign = 'center';
-    ctx.font = '48px sans-serif';
-    ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
-    ctx.font = "48px 'Pixelify Sans', monospace";
-    ctx.fillText('Press Space to restart', canvas.width / 2, canvas.height / 2 + 40);
-  }
 
   ctx.textAlign = 'left';
   ctx.font = '20px sans-serif';

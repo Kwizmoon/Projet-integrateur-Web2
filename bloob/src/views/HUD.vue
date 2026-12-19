@@ -14,6 +14,11 @@ const xpPct = computed(() => Math.min(100, (hud.xp / hud.xpNeeded) * 100));
         <p>Level: {{ hud.level }}</p>
         <div class="xp"><div class="xp-fill" :style="{ width: xpPct + '%'}"></div></div>
     </div>
+
+    <template v-if="hud.state === 'gameover'">
+        <h1 id="gameOver">Game Over</h1>
+        <p id="restart">Press Space to restart</p>
+    </template>
 </template>
 
 <style scoped>
