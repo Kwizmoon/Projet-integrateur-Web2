@@ -80,6 +80,8 @@ function start(){
   popups.length = 0;
   randomPotion();
   trail.length = 0;
+  sparks.length = 0;
+  healFx = 0;
 
 }
 
@@ -131,6 +133,11 @@ const SPEED_TIME = 8;
 interface TrailPoint { x: number; y: number; life: number }
 const trail: TrailPoint[] = [];
 const TRAIL_LIFE = 0.5; // sec avant qu'un point disparaît
+
+interface Spark { dx: number; dy: number; life: number }
+const sparks: Spark[] = [];
+let healFx = 0;
+const HEAL_FX_TIME = 0.8;
 
 let level = 1;
 const picked: string[] = []; // ids des upgrades choisis pour ce level
@@ -275,6 +282,11 @@ function update(dt: number) {
     popups[i].life -= dt;
     if(popups[i].life <= 0) popups.splice(i, 1);
   }
+  healFx = Math.max(0, healFx - dt);
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    sparks[i].life -= dt;
+    if (sparks[i].life <= 0) sparks.splice(i, 1);
+  }
 
   if(potionTimer <= 0 && potions.length < MAX_POTIONS) {
     potions.push(randomPotion()); // Ajoute des potions
@@ -287,7 +299,13 @@ function update(dt: number) {
     potions.splice(i, 1); // Si il touche, détruit le
     popups.push({ text: POTION_INFO[p.kind], color: COLORS[p.kind], life: POPUP_TIME });
 
-    if(p.kind === 'heal') player.hp = Math.min(player.maxHp, player.hp + 10);
+    if (p.kind === 'heal') {
+    player.hp = Math.min(player.maxHp, player.hp + 10);
+    healFx = HEAL_FX_TIME;
+    for (let k = 0; k < 8; k++) {
+      sparks.push({ dx: (Math.random() - 0.5) * player.r * 3, dy: Math.random() * player.r, life: HEAL_FX_TIME });
+    }
+  }
     else if(p.kind === 'speed') speedBoost = SPEED_TIME;
     else { power = 5; powerTime = POWER_TIME; }
   }
@@ -343,6 +361,47 @@ function render(){
   const k = t.life / TRAIL_LIFE; // 1 au début, 0 à la fin
   ctx.globalAlpha = k * 0.5;
   drawCircle(t.x, t.y, player.r * k, '#3498db');
+  }
+  ctx.globalAlpha = 1;
+
+  // Power aura 
+  if (powerTime > 0) {
+  const pulse = Math.sin(performance.now() / 120) * 0.5 + 0.5;  // oscille entre 0 et 1
+  const ending = powerTime < 2 && Math.floor(powerTime * 8) % 2 === 0; // clignote à la fin
+
+    if (!ending) {
+      // halo
+      ctx.globalAlpha = 0.25 + pulse * 0.2;
+      drawCircle(player.x, player.y, player.r + 14 + pulse * 8, '#e74c3c');
+
+      // anneau
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r + 6 + pulse * 4, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ff6b6b';
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  if (healFx > 0) {
+    const k = 1 - healFx / HEAL_FX_TIME; // 0 au début, 1 à la fin
+    ctx.globalAlpha = 1 - k;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.r + k * 50, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#2ecc71';
+    ctx.stroke();
+  }
+
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#2ecc71';
+  for (const s of sparks) {
+    const k = s.life / HEAL_FX_TIME;
+    ctx.globalAlpha = k;
+    ctx.fillText('+', player.x + s.dx, player.y + s.dy - (1 - k) * 60);
   }
   ctx.globalAlpha = 1;
 
