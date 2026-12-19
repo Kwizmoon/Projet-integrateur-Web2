@@ -1,4 +1,5 @@
-import { hud } from './hud';
+import { hud , actions } from './hud';
+import { pick3, type Upgrade } from './upgrades';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const title = document.getElementById('title') as HTMLElement;
@@ -69,16 +70,8 @@ function start(){
 }
 
 window.addEventListener('keydown', (e) => {
- if (state === 'gameover' && e.code === 'Space') {
-    start();
- } else if (state === 'upgrade') {
-    const choice = choices[Number(e.key) - 1]; // keys 1, 2, 3
-      if (choice) {
-        choice.apply();
-        picked.push(choice.id);
-        state = 'playing';
-      }
-    }
+  if (state === 'gameover' && e.code === 'Space') start();
+  else if (state === 'upgrade') choose(Number(e.key) - 1);
 });
 
 const mouse = {x: 0, y: 0};
@@ -129,28 +122,23 @@ const picked: string[] = []; // ids des upgrades choisis pour ce level
 
 //---------Choix des upgrades -----------//
 
-interface Upgrade { id: string; name: string; apply: () => void; }
-
-const UPGRADES: Upgrade[] = [
-  {id: 'speed', name: '15% speed', apply: () => { player.speed *= 1.15 }},
-  {id: 'hp', name: '+1 max HP and heal fully', apply: () => {player.maxHp += 1; player.hp = player.maxHp; }},
-  {id: 'small', name: 'Smaller body (-10%)', apply: () => { enemySpeedMul *= 0.9; }},
-];
-
 let choices: Upgrade[] = [];
-function pick3(): Upgrade[] {
- const pool = [...UPGRADES];
- const out: Upgrade[] = [];
- while (out.length < 3 && pool.length > 0) {
- out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
- }
- return out;
-}
 
 function offerUpgrades(){
   choices = pick3();
+  hud.choices = choices.map((c) => ({ id: c.id, name: c.name }));
   state = 'upgrade';
 }
+
+function choose(i: number){
+  const c = choices[i];
+  if (!c || state !== 'upgrade') return;
+  c.apply(player);
+  picked.push(c.id);
+  hud.choices = [];
+  state = 'playing';
+}
+actions.pick = choose;
 
 function update(dt: number) {
 
@@ -216,7 +204,7 @@ function update(dt: number) {
       xp += ORB_XP;
       if(xp >= xpNeeded){
         xp -= xpNeeded;
-        xpNeeded = Math.ceil(xpNeeded * 1.3);
+        xpNeeded += 5;
         level++;
         offerUpgrades();
       }
@@ -263,45 +251,7 @@ function render(){
   ctx.font = '20px sans-serif';
  // ctx.fillText(`Level: ${level}`, 20, 86);
 
-  if (state === 'upgrade') {
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const w = Math.min(420, canvas.width - 40);
-    const h = 64;
-    const gap = 16;
-    const top = cy - (choices.length * (h + gap) - gap) / 2;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'white';
-    ctx.font = 'bold 32px sans-serif';
-    ctx.fillText(`Level ${level}: pick an upgrade`, cx, top - 50);
-
-    choices.forEach((c, i) => {
-      const y = top + i * (h + gap);
-
-      ctx.beginPath();
-      ctx.roundRect(cx - w / 2, y, w, h, 14);
-      ctx.fillStyle = '#25254a';
-      ctx.fill();
-      ctx.strokeStyle = '#4ecdc4';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#4ecdc4';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(`${i + 1}`, cx - w / 2 + 32, y + h / 2);
-
-      ctx.fillStyle = 'white';
-      ctx.font = '20px sans-serif';
-      ctx.fillText(c.name, cx + 20, y + h / 2);
-  });
-
-  ctx.textBaseline = 'alphabetic';
-}
 }
 
 function drawCircle(x: number, y: number, r: number, color: string){
