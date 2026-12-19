@@ -1,0 +1,265 @@
+export interface Target { x: number; y: number; r: number }
+
+const SHOOTER_LEVEL = 5;   // les triangles apparaissent à ce niveau
+const CHARGER_LEVEL = 10;  // les carrés apparaissent à ce niveau
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+const WORLD = 4000;
+
+// ---------- Projectile (tiré par les triangles) ----------
+export class Projectile {
+  x: number; y: number; vx: number; vy: number;
+  r = 6;
+  life = 4; // secondes
+
+  constructor(x: number, y: number, vx: number, vy: number) {
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+  }
+
+  get dead() { return this.life <= 0; }
+
+  update(dt: number) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.life -= dt;
+  }
+
+  hits(t: Target) {
+    return Math.hypot(this.x - t.x, this.y - t.y) < this.r + t.r;
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff9f43';
+    ctx.fill();
+  }
+}
+
+// ---------- Classe de base ----------
+export abstract class Enemy {
+  x: number; y: number; r: number; speed: number;
+
+  constructor(x: number, y: number, r: number, speed: number) {
+    this.x = x; this.y = y; this.r = r; this.speed = speed;
+  }
+
+  abstract update(dt: number, player: Target, projectiles: Projectile[], mul: number): void;
+  abstract draw(ctx: CanvasRenderingContext2D): void;
+
+  touches(t: Target) {
+    return Math.hypot(this.x - t.x, this.y - t.y) < this.r + t.r;
+  }
+
+  protected moveToward(t: Target, speed: number, dt: number) {
+    const dx = t.x - this.x;
+    const dy = t.y - this.y;
+    const d = Math.hypot(dx, dy) || 1;
+    this.x += (dx / d) * speed * dt;
+    this.y += (dy / d) * speed * dt;
+  }
+}
+
+// ---------- 1. Cercle : fonce sur le joueur ----------
+export class Grunt extends Enemy {
+  constructor(x: number, y: number) {
+    super(x, y, 14, 120 + Math.random() * 60);
+  }
+
+  update(dt: number, player: Target, _p: Projectile[], mul: number) {
+    this.moveToward(player, this.speed * mul, dt);
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#e94560';
+    ctx.fill();
+  }
+}
+
+// ---------- 2. Triangle : s'arrête à distance et tire ----------
+export class Shooter extends Enemy {
+  angle = 0;
+  cooldown = 1;
+
+  constructor(x: number, y: number) {
+    super(x, y, 18, 110);
+  }
+
+  update(dt: number, player: Target, projectiles: Projectile[], mul: number) {
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    this.angle = Math.atan2(dy, dx); // pointe vers le joueur
+
+    if (dist > 350) this.moveToward(player, this.speed * mul, dt);
+
+    this.cooldown -= dt;
+    if (this.cooldown <= 0 && dist < 600) {
+      const v = 350;
+      projectiles.push(new Projectile(this.x, this.y, Math.cos(this.angle) * v, Math.sin(this.angle) * v));
+      this.cooldown = 1.5;
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.beginPath();
+    ctx.moveTo(this.r, 0);
+    ctx.lineTo(-this.r * 0.7, this.r * 0.9);
+    ctx.lineTo(-this.r * 0.7, -this.r * 0.9);
+    ctx.closePath();
+    ctx.fillStyle = '#a55eea';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ---------- 3. Carré : s'approche, puis fonce en tournant ----------
+export class Charger extends Enemy {
+  angle = 0;
+  charging = 0;     // temps restant de la charge
+  cooldown = 0;     // pause avant la prochaine charge
+  dirX = 0;
+  dirY = 0;
+
+  constructor(x: number, y: number) {
+    super(x, y, 16, 100);
+  }
+
+  update(dt: number, player: Target, _p: Projectile[], mul: number) {
+    if (this.charging > 0) {
+      this.charging -= dt;
+      this.angle += 18 * dt; // rotation rapide
+      this.x += this.dirX * 550 * mul * dt;
+      this.y += this.dirY * 550 * mul * dt;
+      if (this.charging <= 0) this.cooldown = 1.2;
+      return;
+    }
+
+    this.cooldown -= dt;
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    this.angle += 2 * dt; // tourne doucement en approchant
+    this.moveToward(player, this.speed * mul, dt);
+
+    // Assez proche : verrouille la direction et charge
+    if (dist < 280 && this.cooldown <= 0) {
+      this.dirX = dx / dist;
+      this.dirY = dy / dist;
+      this.charging = 0.7;
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.fillStyle = this.charging > 0 ? '#ff6b6b' : '#feca57';
+    ctx.fillRect(-this.r, -this.r, this.r * 2, this.r * 2);
+    ctx.restore();
+  }
+}
+
+// ---------- Création d'un ennemi selon le niveau ----------
+type EnemyKind = new (x: number, y: number) => Enemy;
+
+export function createEnemy(level: number, player: Target, screenW: number, screenH: number): Enemy {
+  const angle = Math.random() * Math.PI * 2;
+  const dist = Math.max(screenW, screenH) / 2 + 50;
+  const x = clamp(player.x + Math.cos(angle) * dist, 0, WORLD);
+  const y = clamp(player.y + Math.sin(angle) * dist, 0, WORLD);
+
+  const kinds: EnemyKind[] = [Grunt, Grunt]; // le cercle est deux fois plus fréquent
+  if (level >= SHOOTER_LEVEL) kinds.push(Shooter);
+  if (level >= CHARGER_LEVEL) kinds.push(Charger);
+
+  const Kind = kinds[Math.floor(Math.random() * kinds.length)];
+  return new Kind(x, y);
+}
+
+export const BOSS_LEVEL = 5;
+
+export class RedBoss extends Enemy {
+
+    hp = 5;
+    maxHP = 12;
+    unit: number;
+    angle = 0;
+    cooldown = 2;
+    hurtTimer = 0;
+
+  constructor(x: number, y: number, unit: number) {
+    super(x, y, unit * 5, 90);
+    this.unit = unit;
+  }
+
+  get dead() { return this.hp <= 0; }
+
+  private resize() { this.r = this.unit * this.hp; }
+
+  // Fonction quand le boss mange ses ennemies et regain du HP
+  eat() {
+    this.hp = Math.min(this.maxHP, this.hp + 1);
+    this.resize();
+  }
+
+  // Return true si coup est compté
+  hit(){
+    if(this.hurtTimer > 0) return false;
+    this.hp -= 1;
+    this.hurtTimer = 1;
+    this.resize();
+    return true;
+  }
+
+  update(dt: number, player: Target, projectiles: Projectile[], mul: number) {
+    this.hurtTimer = Math.max(0, this.hurtTimer - dt);
+
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    this.angle = Math.atan2(dy, dx);
+
+    if(dist > this.r + 150) this.moveToward(player, this.speed * mul, dt);
+
+    this.cooldown -= dt;
+    if(this.cooldown <= 0){
+        for(const offset of [-0.3, 0, 0.3]){
+            const a = this.angle + offset;
+            projectiles.push(new Projectile(this.x, this.y, Math.cos(a) * 300, Math.sin(a) * 300));
+        }
+        this.cooldown = 2;
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = this.hurtTimer > 0 && Math.floor(this.hurtTimer * 10) % 2 === 0 ? '#ffffff' : '#5f27cd';
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ff9f43';
+    ctx.stroke();
+
+    ctx.font = `bold ${this.r * 0.6}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(this.hp), this.x, this.y);
+    ctx.textBaseline = 'alphabetic';
+  }
+}
+
+export function createBoss(player: Target, screenW: number, screenH: number): Enemy {
+  const angle = Math.random() * Math.PI * 2;
+  const dist = Math.max(screenW, screenH) / 2 + 250;
+  return new RedBoss(
+    clamp(player.x + Math.cos(angle) * dist, 0, WORLD),
+    clamp(player.y + Math.sin(angle) * dist, 0, WORLD),
+    player.r, // 5 × ton rayon au moment où il apparaît
+  );
+}
