@@ -7,10 +7,10 @@ export interface Upgrade {
 export const UPGRADES: Upgrade[] = [
   { id: 'speed', name: 'Swift Steps', icon: '👟', desc: 'Increase movement speed by +15%',
     apply: (p) => { p.speed *= 1.15; } },
-  { id: 'hp', name: 'Vital Surge', icon: '❤️', desc: 'Increase max HP by +10 and heal fully',
-    apply: (p) => { p.maxHp += 10; p.hp = p.maxHp; } },
-  { id: 'big', name: 'Growth Spurt', icon: '🟢', desc: 'Increase your body size by +10%',
-    apply: (p) => { p.r = Math.min(60, p.r * 1.1); } },
+  { id: 'hp', name: 'Vital Surge', icon: '❤️', desc: 'Heal to full HP',
+  apply: (p) => { p.hp = p.maxHp; } },
+  { id: 'big', name: 'Growth Spurt', icon: '🟢', desc: 'Increase your body size by +10% and max HP by +10',
+  apply: (p) => {if(p.r < 60) {p.r = Math.min(60, p.r * 1.1); p.maxHp += 10; }} },
   { id: 'shoot', name: 'Auto Shot', icon: '🎯', desc: 'Shoot random nearby enemies (+1 shot each time)',
     apply: (p) => { p.shots += 1; } },
 ];
