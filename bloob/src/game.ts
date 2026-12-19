@@ -1,5 +1,6 @@
 import { hud , actions } from './hud';
 import { pick3, type Upgrade } from './upgrades';
+import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, type Enemy, type Projectile } from './enemies';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const title = document.getElementById('title') as HTMLElement;
@@ -42,7 +43,7 @@ const WORLD = 4000; // Le monde est 4000 x 4000, plus grand que l'écran
 //--- Joueur ---- HEALTH, GAME OVER, RESTART
 
 function createPlayer(){
-  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 1000, maxHp: 1000};
+  return { x: WORLD/2 , y: WORLD/2, r: 20, speed: 300, hp: 100, maxHp: 100};
 }
 const player = createPlayer();
 
@@ -55,6 +56,7 @@ let invuln = 0; // Temps de non vulnérabilité
 function start(){
   Object.assign(player, createPlayer());
   enemies.length = 0;
+  projectiles.length = 0;
   enemySpeedMul = 1;
   spawnTimer = 0;
   survived = 0;
@@ -67,6 +69,7 @@ function start(){
   orbs.length = 0;
   xp = 0;
   xpNeeded = 5;
+  bossSpawned = false;
 }
 
 window.addEventListener('keydown', (e) => {
@@ -81,13 +84,13 @@ window.addEventListener('mousemove', (e) => {
 });
 
 // Enemies
-
-interface Enemy { x: number, y: number, r: number; speed: number; }
+let bossSpawned = false;
+const enemies: Enemy[] = [];
+const projectiles: Projectile[] = [];
 
 const MAX_ENEMIES = 40;
 const SPAWN_INTERVAL = 1.2;
 
-const enemies: Enemy[] = [];
 let spawnTimer = 0;
 let enemySpeedMul = 1; // Les upgrades vont les réduire plus tard
 
@@ -99,22 +102,6 @@ const orbs: Orb[] = [];
 const ORB_XP = 1;
 let xp = 0;
 let xpNeeded = 5;
-
-function clamp(v: number, min: number, max: number){
-  return Math.max(min, Math.min(max, v));
-}
-
-function spawnEnemy(){
-  const angle = Math.random() * Math.PI * 2;
-  const dist = Math.max(canvas.width, canvas.height) / 2 + 50;
-
-  enemies.push({
-    x: clamp(player.x + Math.cos(angle) * dist, 0, WORLD),
-    y: clamp(player.y + Math.sin(angle) * dist, 0, WORLD),
-    r: 14,
-    speed: 120 + Math.random() * 60,
-  });
-}
 
 const LEVEL_TIME = 20; // Seconde par level
 let level = 1;
@@ -161,39 +148,62 @@ function update(dt: number) {
   player.x = Math.max(player.r, Math.min(WORLD - player.r, player.x));
   player.y = Math.max(player.r, Math.min(WORLD - player.r, player.y));
 
+if(level >= BOSS_LEVEL && !bossSpawned){
+  enemies.push(createBoss(player, canvas.width, canvas.height));
+  bossSpawned = true;
+}
+
   spawnTimer -= dt; // Timer de l'ennemi réduite
   if(spawnTimer <= 0 && enemies.length < MAX_ENEMIES){
-    spawnEnemy();
+    enemies.push(createEnemy(level, player, canvas.width, canvas.height));
     spawnTimer = Math.max(0.3, SPAWN_INTERVAL - level * 0.1); // le temps qu'il spawn (1.2 sec)
   }
 
-  for (const e of enemies){
-    const ex = player.x - e.x;
-    const ey = player.y - e.y;
-    const d = Math.hypot(ex, ey) || 1
-    e.x += (ex / d) * e.speed * enemySpeedMul * dt;
-    e.y += (ey / d) * e.speed * enemySpeedMul * dt;
+  for (const e of enemies) e.update(dt, player, projectiles, enemySpeedMul);
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    const boss = enemies.find((e): e is RedBoss => e instanceof RedBoss);
+    if (boss) {
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e !== boss && boss.touches(e)) {
+          enemies.splice(i, 1);
+          boss.eat();
+        }
+      }
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (!e.touches(player)) continue;
+
+    if (e instanceof RedBoss) {
+      if (e.hit()) {
+        hurtPlayer(); 
+        if (e.dead) {
+          enemies.splice(i, 1);
+          for (let k = 0; k < 10; k++) {
+            orbs.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y + (Math.random() - 0.5) * 60, r: 6 });
+          }
+        }
+      }
+    } else if (invuln === 0) {
+      enemies.splice(i, 1);
+      orbs.push({ x: e.x, y: e.y, r: 6 });
+      hurtPlayer();
+    }
+  }
   }
 
-  for(let i = enemies.length - 1; i >= 0; i--){
-    const e = enemies[i];
-    const touching = Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r;
-
-    if(touching && invuln === 0){
-      player.hp -= 1;
-      invuln = 0;
-      enemies.splice(i, 1); // Ennemi meurt
-      orbs.push({ x: e.x, y: e.y, r: 6});
-
-      const son = deathSound.cloneNode() as HTMLAudioElement;
-      son.volume = 0.6;
-      son.currentTime = 0.4
-      son.play().catch((e) => console.log(e));
-
-      if(player.hp <= 0) {
-        state = 'gameover';
-        music.pause();
-      }
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.update(dt);
+    if (p.hits(player)) {
+      projectiles.splice(i, 1);
+      hurtPlayer();
+    } else if (p.dead) {
+      projectiles.splice(i, 1);
     }
   }
 
@@ -212,6 +222,18 @@ function update(dt: number) {
   }
 }
 
+function hurtPlayer() {
+  player.hp -= 1;
+  const son = deathSound.cloneNode() as HTMLAudioElement;
+  son.volume = 0.6;
+  son.currentTime = 0.4;
+  son.play().catch((e) => console.log(e));
+  if (player.hp <= 0) {
+    state = 'gameover';
+    music.pause();
+  }
+}
+
 function render(){
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0,0, canvas.width, canvas.height);
@@ -222,10 +244,11 @@ function render(){
   drawGrid();
 
   // Design des orbs pour XP
-  for (const o of orbs) drawCircle(o.x, o.y, o.r, '#f5d442');
+  for (const o of orbs) drawCircle(o.x, o.y, o.r, '#fff9dd');
 
   // Design des ennemis
-  for (const e of enemies) drawCircle(e.x, e.y, e.r, '#e94560');
+  for (const e of enemies) e.draw(ctx);
+  for (const p of projectiles) p.draw(ctx);
   const flashing = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
   drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
 
