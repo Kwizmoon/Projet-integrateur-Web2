@@ -17,8 +17,8 @@ const xpPct = computed(() => Math.min(100, (hud.xp / hud.xpNeeded) * 100));
 </template>
 
 <style scoped>
-.hud { position: fixed; top: 16px; left: 20px; color: white; font: 20px sans-serif; pointer-events: none; }
-.hud p { margin: 0 0 6px}
+.hud { position: fixed; top: 16px; left: 20px; color: white; font: 22px 'Pixelify', monospace; pointer-events: none; }
+.hud p { margin: 0 0 6px; text-shadow: 2px 2px 0 #000; }
 .xp { width: 220px; height: 12px; background: #25254a; border-radius: 6px; overflow: hidden; }
 .xp-fill { height: 100%; background: #f5d442; transition: width 0.15s; }
 </style>

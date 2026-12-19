@@ -16,6 +16,9 @@ startButton.addEventListener('click', () => {
 
 const music = new Audio('/Arcade_Music.mp3');
 const deathSound = new Audio('/boop.mp3');
+const levelUpSound = new Audio('/levelup.mp3');
+const selectUpgrade = new Audio('/upgrade.mp3');
+const potionSound = new Audio('/potions.mp3');
 
 music.loop = true;
 music.volume = 0.3;
@@ -24,6 +27,16 @@ deathSound.volume = 0.6;
 
 function startMusic(){
   if(music.paused) music.play().catch((e) => console.log(e));
+}
+
+function playSound(base: HTMLAudioElement, volume = 0.6){
+  try {
+    const son = base.cloneNode() as HTMLAudioElement;
+    son.volume = volume;
+    son.play()?.catch((e) => console.log(e));
+  } catch (e) {
+    console.log(e);
+  }
 }
 
 // Le canvas va toujours remplir la fenêtre
@@ -82,6 +95,8 @@ function start(){
   trail.length = 0;
   sparks.length = 0;
   healFx = 0;
+  drawR = player.r;
+  growFx = 0;
 
 }
 
@@ -146,6 +161,10 @@ interface Popup { text: string; color: string; life: number }
 const popups: Popup[] = [];
 const POPUP_TIME = 2;
 
+let drawR = player.r;
+let growFx = 0;
+const GROW_FX_TIME = 0.5;
+
 
 
 //---------Choix des upgrades -----------//
@@ -153,15 +172,19 @@ const POPUP_TIME = 2;
 let choices: Upgrade[] = [];
 
 function offerUpgrades(){
+  playSound(levelUpSound);
   choices = pick3();
-  hud.choices = choices.map((c) => ({ id: c.id, name: c.name }));
+  hud.choices = choices.map((c) => ({ id: c.id, name: c.name, desc: c.desc, icon: c.icon }));
   state = 'upgrade';
 }
 
 function choose(i: number){
   const c = choices[i];
   if (!c || state !== 'upgrade') return;
+  playSound(selectUpgrade);
+  const before = player.r;
   c.apply(player);
+  if(player.r > before) growFx = GROW_FX_TIME;
   picked.push(c.id);
   hud.choices = [];
   state = 'playing';
@@ -182,6 +205,8 @@ function update(dt: number) {
   const speed = player.speed * (speedBoost > 0 ? SPEED_BONUS : 1);
 
   powerTime = Math.max(0, powerTime - dt);
+  growFx = Math.max(0, growFx - dt);
+  drawR += (player.r - drawR) * Math.min(1, dt * 12);
   if (powerTime === 0) power = 1;
 
   if(dist > 10){
@@ -297,6 +322,7 @@ function update(dt: number) {
     const p = potions[i];
     if(!p.touches(player)) continue; // Si il touche pas
     potions.splice(i, 1); // Si il touche, détruit le
+    playSound(potionSound);
     popups.push({ text: POTION_INFO[p.kind], color: COLORS[p.kind], life: POPUP_TIME });
 
     if (p.kind === 'heal') {
@@ -405,9 +431,24 @@ function render(){
   }
   ctx.globalAlpha = 1;
 
-  // Player
+    // Player
   const flashing = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
-  drawCircle(player.x, player.y, player.r, flashing? '#ffffff' : '#4ecdc4');
+
+  // Anneau qui s'élargit quand on grandit
+  if (growFx > 0) {
+    const k = 1 - growFx / GROW_FX_TIME; // 0 au début, 1 à la fin
+    ctx.globalAlpha = 1 - k;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, drawR + k * 40, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Petit « pop » : grossit de 25 % puis revient
+  const pop = growFx > 0 ? 1 + Math.sin((1 - growFx / GROW_FX_TIME) * Math.PI) * 0.25 : 1;
+  drawCircle(player.x, player.y, drawR * pop, flashing ? '#ffffff' : (powerTime > 0 ? '#ff8a80' : '#4ecdc4'));
 
   ctx.restore();
 
@@ -421,15 +462,12 @@ function render(){
     ctx.textAlign = 'center';
     ctx.font = '48px sans-serif';
     ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
-    ctx.font = '20px sans-serif';
+    ctx.font = "48px 'Pixelify Sans', monospace";
     ctx.fillText('Press Space to restart', canvas.width / 2, canvas.height / 2 + 40);
   }
 
   ctx.textAlign = 'left';
   ctx.font = '20px sans-serif';
- // ctx.fillText(`Level: ${level}`, 20, 86);
-
-
 }
 
 function drawCircle(x: number, y: number, r: number, color: string){

@@ -1,11 +1,18 @@
 export interface PlayerStats { speed: number; hp: number; maxHp: number; r: number; }
-export interface Upgrade { id: string; name: string; apply: (p: PlayerStats) => void }
+export interface Upgrade {
+  id: string; name: string; desc: string; icon: string;
+  apply: (p: PlayerStats) => void;
+}
 
 export const UPGRADES: Upgrade[] = [
-  { id: 'speed', name: '15% speed', apply: (p) => { p.speed *= 1.15; } },
-  { id: 'hp', name: '+10 max HP and heal fully', apply: (p) => { p.maxHp += 10; p.hp = p.maxHp; } },
-  { id: 'big', name: 'Bigger body (+10%)', apply: (p) => { p.r *= 1.1; } },
-  
+  { id: 'speed', name: 'Swift Steps', icon: '👟', desc: 'Increase movement speed by +15%',
+    apply: (p) => { p.speed *= 1.15; } },
+  { id: 'hp', name: 'Vital Surge', icon: '❤️', desc: 'Increase max HP by +10 and heal fully',
+    apply: (p) => { p.maxHp += 10; p.hp = p.maxHp; } },
+  { id: 'big', name: 'Growth Spurt', icon: '🟢', desc: 'Increase your body size by +10%',
+    apply: (p) => { p.r = Math.min(60, p.r * 1.1); } },
+  { id: 'heal', name: 'Quick Mend', icon: '🧪', desc: 'Restore 10 HP right away',
+    apply: (p) => { p.hp = Math.min(p.maxHp, p.hp + 10); } },
 ];
 
 export function pick3(): Upgrade[] {
