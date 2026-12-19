@@ -25,7 +25,7 @@ async function submit() {
 }
 
 function goToRegister() {
-    router.push('/'); // page de register
+    router.push('/register'); // page de register
 }
 
 </script>
