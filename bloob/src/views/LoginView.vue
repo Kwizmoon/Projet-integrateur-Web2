@@ -15,8 +15,8 @@ async function submit() {
     const body = await response.json();
     if (body.error) {
         error.value = body.error.message;
-        usernameError.value = body.error.errors.username;
-        passwordError.value = body.error.errors.password;
+        usernameError.value = body.error.errors?.username ?? '';
+        passwordError.value = body.error.errors?.password ?? '';
         return;
     }
 
