@@ -19,7 +19,7 @@ async function submit() {
         passwordError.value = body.error.errors.password;
         return;
     }
-    router.push('/login'); 
+    router.push('/account-created'); 
 }
 
 function goToLogin() {
