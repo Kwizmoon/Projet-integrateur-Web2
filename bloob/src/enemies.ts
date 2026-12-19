@@ -39,9 +39,20 @@ export class Projectile {
 // ---------- Classe de base ----------
 export abstract class Enemy {
   x: number; y: number; r: number; speed: number;
+  hp = 1;
+  hurtTimer = 0;
+  get dead() { return this.hp <= 0; }
+
+  hit(damage = 1){
+    if(this.hurtTimer > 0) return false;
+    this.hp -= damage;
+    this.hurtTimer = 0.5; 
+    return true;
+  }
 
   constructor(x: number, y: number, r: number, speed: number) {
     this.x = x; this.y = y; this.r = r; this.speed = speed;
+    
   }
 
   abstract update(dt: number, player: Target, projectiles: Projectile[], mul: number): void;
@@ -82,6 +93,7 @@ export class Grunt extends Enemy {
 export class Shooter extends Enemy {
   angle = 0;
   cooldown = 1;
+  hp = 3;
 
   constructor(x: number, y: number) {
     super(x, y, 18, 110);
@@ -125,6 +137,7 @@ export class Charger extends Enemy {
   cooldown = 0;     // pause avant la prochaine charge
   dirX = 0;
   dirY = 0;
+  hp = 3;
 
   constructor(x: number, y: number) {
     super(x, y, 16, 100);
@@ -209,16 +222,15 @@ export class RedBoss extends Enemy {
   }
 
   // Return true si coup est compté
-  hit(){
+  hit(damage = 1){
     if(this.hurtTimer > 0) return false;
-    this.hp -= 1;
+    this.hp -= damage;
     this.hurtTimer = 1;
     this.resize();
     return true;
   }
 
   update(dt: number, player: Target, _p: Projectile[], mul: number) {
-    this.hurtTimer = Math.max(0, this.hurtTimer - dt);
 
     const dx = player.x - this.x;
     const dy = player.y - this.y;

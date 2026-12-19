@@ -1,6 +1,7 @@
 import { hud , actions } from './hud';
 import { pick3, type Upgrade } from './upgrades';
 import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, type Enemy, type Projectile } from './enemies';
+import { randomPotion, COLORS, POTION_INFO ,type Potion } from './potions';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const title = document.getElementById('title') as HTMLElement;
@@ -70,6 +71,16 @@ function start(){
   xp = 0;
   xpNeeded = 5;
   bossSpawned = false;
+  potions.length = 0;
+  for(let i = 0; i < 5; i++) potions.push(randomPotion());
+  potionTimer = 0;
+  speedBoost = 0;
+  power = 1;
+  powerTime = 0;
+  popups.length = 0;
+  randomPotion();
+
+  
 }
 
 window.addEventListener('keydown', (e) => {
@@ -103,9 +114,28 @@ const ORB_XP = 1;
 let xp = 0;
 let xpNeeded = 5;
 
-const LEVEL_TIME = 20; // Seconde par level
+// Potions
+
+const potions: Potion[] = [];
+let potionTimer = 0;
+let speedBoost = 0;
+let power = 1;
+let powerTime = 0;
+const POWER_TIME = 10; // Durée de la force
+
+const MAX_POTIONS = 6;
+const POTION_INTERVAL = 8; // Nouvelle potions toutes les 8 secondes
+const SPEED_BONUS = 1.1; // Le boost 10%
+const SPEED_TIME = 8;
+
 let level = 1;
 const picked: string[] = []; // ids des upgrades choisis pour ce level
+
+interface Popup { text: string; color: string; life: number }
+const popups: Popup[] = [];
+const POPUP_TIME = 2;
+
+
 
 //---------Choix des upgrades -----------//
 
@@ -137,7 +167,11 @@ function update(dt: number) {
   const dx = mouse.x - canvas.width / 2;
   const dy = mouse.y - canvas.height / 2;
   const dist = Math.hypot(dx,dy);
-  const speed = player.speed;
+  speedBoost = Math.max(0, speedBoost - dt);
+  const speed = player.speed * (speedBoost > 0 ? SPEED_BONUS : 1);
+
+  powerTime = Math.max(0, powerTime - dt);
+  if (powerTime === 0) power = 1;
 
   if(dist > 10){
     player.x += (dx/dist) * speed * dt;
@@ -148,10 +182,10 @@ function update(dt: number) {
   player.x = Math.max(player.r, Math.min(WORLD - player.r, player.x));
   player.y = Math.max(player.r, Math.min(WORLD - player.r, player.y));
 
-if(level >= BOSS_LEVEL && !bossSpawned){
-  enemies.push(createBoss(player, canvas.width, canvas.height));
-  bossSpawned = true;
-}
+  if(level >= BOSS_LEVEL && !bossSpawned){
+    enemies.push(createBoss(player, canvas.width, canvas.height));
+    bossSpawned = true;
+  }
 
   spawnTimer -= dt; // Timer de l'ennemi réduite
   if(spawnTimer <= 0 && enemies.length < MAX_ENEMIES){
@@ -159,6 +193,7 @@ if(level >= BOSS_LEVEL && !bossSpawned){
     spawnTimer = Math.max(0.3, SPAWN_INTERVAL - level * 0.1); // le temps qu'il spawn (1.2 sec)
   }
 
+  for (const e of enemies) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
   for (const e of enemies) e.update(dt, player, projectiles, enemySpeedMul);
 
   for (let i = enemies.length - 1; i >= 0; i--) {
@@ -179,7 +214,7 @@ if(level >= BOSS_LEVEL && !bossSpawned){
     if (!e.touches(player)) continue;
 
     if (e instanceof RedBoss) {
-      if (e.hit()) {
+      if (e.hit(power)) {
         hurtPlayer(); 
         if (e.dead) {
           enemies.splice(i, 1);
@@ -188,10 +223,12 @@ if(level >= BOSS_LEVEL && !bossSpawned){
           }
         }
       }
-    } else if (invuln === 0) {
-      enemies.splice(i, 1);
-      orbs.push({ x: e.x, y: e.y, r: 6 });
+    } else if (e.hit(power)) {
       hurtPlayer();
+      if (e.dead) {
+        enemies.splice(i, 1);
+        orbs.push({ x: e.x, y: e.y, r: 6 });
+      }
     }
   }
   }
@@ -220,6 +257,29 @@ if(level >= BOSS_LEVEL && !bossSpawned){
       }
     }
   }
+
+  potionTimer -= dt;
+
+  for(let i = popups.length - 1; i >= 0; i--){
+    popups[i].life -= dt;
+    if(popups[i].life <= 0) popups.splice(i, 1);
+  }
+
+  if(potionTimer <= 0 && potions.length < MAX_POTIONS) {
+    potions.push(randomPotion()); // Ajoute des potions
+    potionTimer = POTION_INTERVAL; // Chaque 8 secondes
+  }
+
+  for(let i = potions.length - 1; i >= 0; i--){
+    const p = potions[i];
+    if(!p.touches(player)) continue; // Si il touche pas
+    potions.splice(i, 1); // Si il touche, détruit le
+    popups.push({ text: POTION_INFO[p.kind], color: COLORS[p.kind], life: POPUP_TIME });
+
+    if(p.kind === 'heal') player.hp = Math.min(player.maxHp, player.hp + 10);
+    else if(p.kind === 'speed') speedBoost = SPEED_TIME;
+    else { power = 5; powerTime = POWER_TIME; }
+  }
 }
 
 function hurtPlayer() {
@@ -243,6 +303,23 @@ function render(){
 
   drawGrid();
 
+  // Potions (boosts)
+
+  for(const p of potions) p.draw(ctx);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#000';
+  popups.forEach((p, i) => {
+    const rise = (1 - p.life / POPUP_TIME) * 20; // Monte doucement le texte
+    const y = player.y - player.r - 20 -i * 26 - rise; // Message s'empile
+    ctx.globalAlpha = Math.min(1, p.life);
+    ctx.strokeText(p.text, player.x, y);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, player.x, y);
+  });
+  ctx.globalAlpha = 1;
+
   // Design des orbs pour XP
   for (const o of orbs) drawCircle(o.x, o.y, o.r, '#fff9dd');
 
@@ -259,8 +336,6 @@ function render(){
   ctx.fillStyle = 'white';
   ctx.font = '20px sans-serif';
   ctx.textAlign = 'left';
-  //ctx.fillText(`HP: ${player.hp}/${player.maxHp}`, 20, 30);
-  //ctx.fillText(`Time: ${survived.toFixed(1)}s`, 20, 58);
 
   if(state === 'gameover'){
     ctx.textAlign = 'center';
