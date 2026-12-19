@@ -53,7 +53,7 @@ export abstract class Enemy {
   constructor(x: number, y: number, r: number, speed: number) {
     this.x = x; this.y = y; this.r = r; this.speed = speed;
     
-  }
+}
 
   abstract update(dt: number, player: Target, projectiles: Projectile[], mul: number): void;
   abstract draw(ctx: CanvasRenderingContext2D): void;
