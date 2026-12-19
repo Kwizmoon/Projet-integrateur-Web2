@@ -8,4 +8,6 @@ onMounted(() => {
 
 <template>
   <canvas id="game"></canvas>
+  <h1 id="title">Bloob</h1>
+  <button id="start">Start</button>
 </template>

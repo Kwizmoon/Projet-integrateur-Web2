@@ -1,3 +1,15 @@
+
+const startButton = document.getElementById('start') as HTMLButtonElement;
+const title = document.getElementById('title') as HTMLElement;
+
+startButton.addEventListener('click', () => {
+  reset();
+  startMusic();
+  startButton.hidden = true;
+  title.hidden = true;
+});
+
+
 const music = new Audio('/Arcade_Music.mp3');
 const deathSound = new Audio('/boop.mp3');
 
@@ -302,4 +314,4 @@ function frame(now: number){
 requestAnimationFrame(frame);
 
 
-reset();
+//reset();
