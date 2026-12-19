@@ -27,7 +27,7 @@ export async function getUser() {
     });
 
     const body = await res.json();
-    return body.data.user as {id: number; username: string; role: 'player' | 'admin'};  
+    return body.user as {id: number; username: string; role: 'player' | 'admin'};  
 }
 
 export function logout() {
