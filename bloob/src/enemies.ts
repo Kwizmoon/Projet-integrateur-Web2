@@ -217,7 +217,7 @@ export class RedBoss extends Enemy {
     return true;
   }
 
-  update(dt: number, player: Target, projectiles: Projectile[], mul: number) {
+  update(dt: number, player: Target, _p: Projectile[], mul: number) {
     this.hurtTimer = Math.max(0, this.hurtTimer - dt);
 
     const dx = player.x - this.x;
@@ -226,26 +226,18 @@ export class RedBoss extends Enemy {
     this.angle = Math.atan2(dy, dx);
 
     if(dist > this.r + 150) this.moveToward(player, this.speed * mul, dt);
-
-    this.cooldown -= dt;
-    if(this.cooldown <= 0){
-        for(const offset of [-0.3, 0, 0.3]){
-            const a = this.angle + offset;
-            projectiles.push(new Projectile(this.x, this.y, Math.cos(a) * 300, Math.sin(a) * 300));
-        }
-        this.cooldown = 2;
-    }
   }
 
   draw(ctx: CanvasRenderingContext2D) {
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-    ctx.fillStyle = this.hurtTimer > 0 && Math.floor(this.hurtTimer * 10) % 2 === 0 ? '#ffffff' : '#5f27cd';
+    ctx.fillStyle = this.hurtTimer > 0 && Math.floor(this.hurtTimer * 10) % 2 === 0 ? '#ff8f8f' : '#e94560';
     ctx.fill();
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#ff9f43';
     ctx.stroke();
 
+    ctx.fillStyle = 'white';
     ctx.font = `bold ${this.r * 0.6}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
