@@ -1,37 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="560" height="140" viewBox="0 0 560 140">
-  <defs>
-    <clipPath id="text-reveal">
-      <rect x="144" y="0" width="0" height="140">
-        <animate attributeName="width" from="0" to="416" dur="2s" begin="0.5s" fill="freeze" />
-      </rect>
-    </clipPath>
-  </defs>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="44" viewBox="0 0 520 44">
   <style>
-    .blob-first {
-      animation: hideFirst 0.1s linear 2.2s forwards;
-    }
-    .blob-second {
-      opacity: 0;
-      animation: showSecond 0.1s linear 2.2s forwards;
-    }
-    .tagline {
-      font: bold 20px monospace;
+    .text {
+      font: bold 22px monospace;
       fill: #e74c3c;
+      opacity: 0;
+      animation: fadeIn 1.5s ease-in forwards;
     }
-    @keyframes hideFirst {
-      to { opacity: 0; }
-    }
-    @keyframes showSecond {
+    @keyframes fadeIn {
       to { opacity: 1; }
     }
   </style>
-
-  
-  
-  
-
-  <text x="144" y="78" class="tagline" clip-path="url(#text-reveal)">
-    He must kill, no matter the shape or color.
-  </text>
+  <text x="0" y="30" class="text">He must kill every shape and color..</text>
 </svg>
