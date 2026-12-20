@@ -4,7 +4,7 @@
       font: bold 22px monospace;
       fill: #e74c3c;
       opacity: 0;
-      animation: fadeIn 1.5s ease-in forwards;
+      animation: fadeIn 7s ease-in forwards;
     }
     @keyframes fadeIn {
       to { opacity: 1; }
