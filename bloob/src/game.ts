@@ -1,5 +1,5 @@
 import { hud , actions } from './hud';
-import { pick3, type Upgrade } from './upgrades';
+import { pick3, UPGRADES, type Upgrade } from './upgrades';
 import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, Projectile, type Enemy } from './enemies';
 import { randomPotion, COLORS, POTION_INFO ,type Potion } from './potions';
 
@@ -35,7 +35,7 @@ function startMusic(){
 function playSound(base: HTMLAudioElement, volume = 0.6){
   try {
     const son = base.cloneNode() as HTMLAudioElement;
-    son.volume = volume;
+    son.volume = Math.min(1, volume * hud.volume);
     son.play()?.catch((e) => console.log(e));
   } catch (e) {
     console.log(e);
@@ -202,6 +202,8 @@ function choose(i: number){
   state = 'playing';
 }
 actions.pick = choose;
+actions.grant = (id) => { UPGRADES.find((u) => u.id === id)?.apply(player); };
+actions.restart = () => { start(); startMusic(); };
 
 function update(dt: number) {
   
@@ -556,6 +558,7 @@ function frame(now: number){
   hud.xp = xp;
   hud.xpNeeded = xpNeeded;
   hud.state = state;
+  music.volume = 0.3 * hud.volume;
 }
 requestAnimationFrame(frame);
 
