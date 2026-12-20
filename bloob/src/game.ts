@@ -14,8 +14,6 @@ startButton.addEventListener('click', () => {
 });
 
 
-
-
 const music = new Audio('/Arcade_Music.mp3');
 const deathSound = new Audio('/boop.mp3');
 const levelUpSound = new Audio('/levelup.mp3');
@@ -102,11 +100,11 @@ function start(){
   growFx = 0;
   bullets.length = 0;
   fireTimer = 0;
+  kills = 0;
 
 }
 
 window.addEventListener('keydown', (e) => {
-  if (hud.paused) return; 
   if (state === 'gameover' && e.code === 'Space') start();
   else if (state === 'upgrade') choose(Number(e.key) - 1);
 });
@@ -136,6 +134,9 @@ const orbs: Orb[] = [];
 const ORB_XP = 1;
 let xp = 0;
 let xpNeeded = 5;
+
+// Nombre d'ennemis tuée
+let kills = 0;
 
 // Potions
 
@@ -206,9 +207,8 @@ actions.grant = (id) => { UPGRADES.find((u) => u.id === id)?.apply(player); };
 actions.restart = () => { start(); startMusic(); };
 
 function update(dt: number) {
-  
 
-  if(state !== 'playing' || hud.paused) return;
+  if(state !== 'playing') return;
   survived += dt;
   invuln = Math.max(0, invuln - dt);
 
@@ -273,20 +273,12 @@ function update(dt: number) {
 
     if (e instanceof RedBoss) {
       if (e.hit(power)) {
-        hurtPlayer(); 
-        if (e.dead) {
-          enemies.splice(i, 1);
-          for (let k = 0; k < 10; k++) {
-            orbs.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y + (Math.random() - 0.5) * 60, r: 6 });
-          }
-        }
+        hurtPlayer();
+        if (e.dead) killEnemy(e);
       }
     } else if (e.hit(power)) {
       hurtPlayer();
-      if (e.dead) {
-        enemies.splice(i, 1);
-        orbs.push({ x: e.x, y: e.y, r: 6 });
-      }
+      if (e.dead) killEnemy(e);
     }
   }
   }
@@ -301,7 +293,7 @@ function update(dt: number) {
       projectiles.splice(i, 1);
     }
   }
-
+  // Projectile du Player quand il upgrade pour un tir automatique
   fireTimer -= dt;
   if(player.shots > 0 && fireTimer <= 0){
     const near = enemies.filter((e) => Math.hypot(e.x - player.x, e.y - player.y) < SHOT_RADIUS);
@@ -310,8 +302,9 @@ function update(dt: number) {
         const t = near[Math.floor(Math.random() * near.length)];
         const a = Math.atan2(t.y - player.y, t.x - player.x);
         const b = new Projectile(player.x, player.y, Math.cos(a) * BULLET_SPEED, Math.sin(a) * BULLET_SPEED);
-        b.color = '#4ecdc4';
-        b.r = 5;
+        b.damage = power;
+        b.color = power > 1 ? '#ff6b6b' : '#4ecdc4';
+        b.r = power > 1 ? 8 : 5;
         b.life = 1.2;
         bullets.push(b);
       }
@@ -325,7 +318,7 @@ function update(dt: number) {
     const target = enemies.find((e) => b.hits(e));
     if(target) {
       bullets.splice(i, 1);
-      if(target.hit(1) && target.dead) killEnemy(target);
+      if(target.hit(b.damage) && target.dead) killEnemy(target);
     }else if (b.dead){
       bullets.splice(i, 1);
     }
@@ -395,6 +388,7 @@ function hurtPlayer() {
 }
 
 function killEnemy(e: Enemy){
+  kills++;
   const i = enemies.indexOf(e);
   if(i >= 0) enemies.splice(i, 1);
   const n = e instanceof RedBoss ? 10 : 1;
@@ -545,6 +539,7 @@ function drawGrid(){
 }
 
 let last = performance.now();
+
 function frame(now: number){
   const dt = Math.min((now - last) / 1000, 0.05); // Seconds since last frame, capped
   last = now;
@@ -558,6 +553,7 @@ function frame(now: number){
   hud.xp = xp;
   hud.xpNeeded = xpNeeded;
   hud.state = state;
+  hud.kills = kills;
   music.volume = 0.3 * hud.volume;
 }
 requestAnimationFrame(frame);

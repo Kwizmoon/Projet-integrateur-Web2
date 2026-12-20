@@ -31,12 +31,13 @@ const hpPct = computed(() => Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 10
 .xp-fill { height: 100%; background: #f5d442; transition: width 0.15s; }
 .kills {
   position: fixed;
-  top: 16px;
+  top: 20px;
   right: 20px;
   margin: 0;
   color: white;
   font: 22px 'Pixelify Sans', monospace;
   text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
 }
 
 .hp {

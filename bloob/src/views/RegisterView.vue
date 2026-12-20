@@ -45,7 +45,7 @@ function goToLogin() {
             <span class="input-error">{{ passwordError }}</span>
         </label>
         <p class="error"> {{ error }}</p>
-        <button type="submit">Sign in</button>
+        <button type="submit">Sign up</button>
 
         <button type="button" class="link-btn" @click="goToLogin">Back to login</button>
 

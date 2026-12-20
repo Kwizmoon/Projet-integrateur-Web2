@@ -58,6 +58,7 @@ canvas { display: block; }
   display: flex;
   flex-direction: column;
   gap: 12px;
+  font: 20px 'Pixelify Sans', sans-serif;
   width: 320px;
   max-width: 90vw;
   margin: 100px auto 0;
@@ -65,6 +66,7 @@ canvas { display: block; }
   background: #243245;
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  
 }
 
 .auth h1 {
@@ -72,7 +74,7 @@ canvas { display: block; }
     display: flex;
     flex-direction: column;
     align-self: center;
-
+    
 }
 
 .auth .field {
@@ -154,3 +156,4 @@ canvas { display: block; }
     font-size: small;
     color: #e94560;
 }
+
