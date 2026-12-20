@@ -20,7 +20,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   if (to.path !== '/play') return;
   const user = await getUser();
-  if (!user) return '/login';
+//  if (!user) return '/login';
 })
 
 export default router;

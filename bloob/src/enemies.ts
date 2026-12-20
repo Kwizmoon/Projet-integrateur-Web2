@@ -12,6 +12,7 @@ export class Projectile {
   r = 6;
   life = 4; // secondes
   color = '#ff9f43';
+  damage = 1;
 
   constructor(x: number, y: number, vx: number, vy: number) {
     this.x = x; this.y = y; this.vx = vx; this.vy = vy;
