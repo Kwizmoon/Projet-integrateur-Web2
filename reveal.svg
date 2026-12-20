@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="44" viewBox="0 0 520 44">
+  <style>
+    .text {
+      font: bold 22px monospace;
+      fill: #e74c3c;
+      opacity: 0;
+      animation: fadeIn 1.5s ease-in forwards;
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+  </style>
+  <text x="0" y="30" class="text">He must kill every shape and color..</text>
+</svg>
