@@ -34,6 +34,7 @@ authRouter.post('/register', (req, res) => {
 
     // id du user inserer pour son Token (signToken)
     const id = Number(passwordInsertion.lastInsertRowid);
+    db.prepare('INSERT INTO stats (user_id) VALUES (?)').run(id);
     return res.status(201).json({ token: signToken(id), user: { id, username, role: 'player'} });
 
 });

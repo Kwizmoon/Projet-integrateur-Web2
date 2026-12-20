@@ -14,6 +14,8 @@ startButton.addEventListener('click', () => {
 });
 
 
+
+
 const music = new Audio('/Arcade_Music.mp3');
 const deathSound = new Audio('/boop.mp3');
 const levelUpSound = new Audio('/levelup.mp3');
@@ -104,6 +106,7 @@ function start(){
 }
 
 window.addEventListener('keydown', (e) => {
+  if (hud.paused) return; 
   if (state === 'gameover' && e.code === 'Space') start();
   else if (state === 'upgrade') choose(Number(e.key) - 1);
 });
@@ -201,8 +204,9 @@ function choose(i: number){
 actions.pick = choose;
 
 function update(dt: number) {
+  
 
-  if(state !== 'playing') return;
+  if(state !== 'playing' || hud.paused) return;
   survived += dt;
   invuln = Math.max(0, invuln - dt);
 

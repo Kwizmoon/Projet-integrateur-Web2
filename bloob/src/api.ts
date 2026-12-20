@@ -33,3 +33,16 @@ export async function getUser() {
 export function logout() {
     localStorage.removeItem('token');
 }
+
+//api function pour pas a reecrir toujours le contenu
+export async function api(path: string, options: RequestInit = {}) {
+    const token = localStorage.getItem('token');
+    const res = await fetch(API + path, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+    });
+    return res.json();
+}
