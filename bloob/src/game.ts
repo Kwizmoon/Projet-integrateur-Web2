@@ -1,5 +1,6 @@
 import { hud , actions } from './hud';
 import { pick3, UPGRADES, type Upgrade } from './upgrades';
+import { api } from './api.ts';
 import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, Projectile, type Enemy } from './enemies';
 import { randomPotion, COLORS, POTION_INFO ,type Potion } from './potions';
 
@@ -101,7 +102,9 @@ function start(){
   bullets.length = 0;
   fireTimer = 0;
   kills = 0;
+  runActive = true;
 
+   api('/stats/start', { method: 'POST' });
 }
 
 window.addEventListener('keydown', (e) => {
@@ -137,6 +140,7 @@ let xpNeeded = 5;
 
 // Nombre d'ennemis tuée
 let kills = 0;
+let runActive = false;
 
 // Potions
 
@@ -208,7 +212,7 @@ actions.restart = () => { start(); startMusic(); };
 
 function update(dt: number) {
 
-  if(state !== 'playing') return;
+  if(state !== 'playing' || hud.paused) return;
   survived += dt;
   invuln = Math.max(0, invuln - dt);
 
@@ -374,6 +378,15 @@ function update(dt: number) {
   }
 }
 
+function endRun() {
+  if (!runActive) return;
+  runActive = false; // never send the same game twice
+  api('/stats/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ survivedSeconds: survived, enemiesKilled: kills, level }),
+  });
+}
+
 function hurtPlayer() {
   player.hp -= 1;
   const son = deathSound.cloneNode() as HTMLAudioElement;
@@ -381,6 +394,7 @@ function hurtPlayer() {
   son.currentTime = 0.4;
   son.play().catch((e) => console.log(e));
   if (player.hp <= 0) {
+    endRun();
     state = 'gameover';
     music.pause();
     playSound(gameOverSound);
