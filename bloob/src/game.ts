@@ -120,7 +120,7 @@ window.addEventListener('mousemove', (e) => {
 
 // Enemies
 let bossSpawned = false;
-const enemies: Enemy[] = [];
+export const enemies: Enemy[] = []; 
 const projectiles: Projectile[] = [];
 
 const MAX_ENEMIES = 40;

@@ -1,3 +1,5 @@
+import { enemies } from "./game";
+
 export interface Target { x: number; y: number; r: number }
 
 const SHOOTER_LEVEL = 5;   // les triangles apparaissent à ce niveau
@@ -190,7 +192,7 @@ export function createEnemy(level: number, player: Target, screenW: number, scre
   const y = clamp(player.y + Math.sin(angle) * dist, 0, WORLD);
 
   const kinds: EnemyKind[] = [Grunt, Grunt]; // le cercle est deux fois plus fréquent
-  if (level >= SHOOTER_LEVEL) kinds.push(Shooter);
+  if (level >= SHOOTER_LEVEL && !(enemies.find((e): e is RedBoss => e instanceof RedBoss))) kinds.push(Shooter);
   if (level >= CHARGER_LEVEL) kinds.push(Charger);
 
   const Kind = kinds[Math.floor(Math.random() * kinds.length)];
