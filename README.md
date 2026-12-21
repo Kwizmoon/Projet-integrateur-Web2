@@ -44,7 +44,7 @@ cd bloob
 npm install
 npm run dev            # http://localhost:5173
 ```
-
+> http://localhost:5173/play dans un navigateur pour jouer.
 
 ## Exigences du projet 
 
