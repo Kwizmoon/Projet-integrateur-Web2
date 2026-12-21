@@ -39,7 +39,7 @@ statsRouter.get('/me', requireAuth, (req, res) => {
   res.status(200).json({ stats: toStats(stats) });
 });
 
-// READ everyone's stats not(admin only) - Player can see for now
+// READ everyone's stats (not admin only) - Player can see for now
 statsRouter.get('/', requireAuth, (_req, res) => {
   const players = db
     .prepare(
@@ -52,14 +52,12 @@ statsRouter.get('/', requireAuth, (_req, res) => {
 });
 
 // UPDATE: a game starts, the server notes the time
-statsRouter.post('/start', requireAuth, (req, res) => {
-    /* run_started_at  not in stats table rn
+statsRouter.post('/start', requireAuth, (req, res) => { 
   const info = db.prepare('UPDATE stats SET run_started_at = ? WHERE user_id = ?').run(Date.now(), req.user.id);
   if (info.changes === 0) {
     res.status(404).json({ error: { message: 'Stats not found' } });
     return;
   }
-    */
   res.status(200).json({ started: true });
 });
 
@@ -82,13 +80,13 @@ statsRouter.patch('/me', requireAuth, (req, res) => {
   const { survivedSeconds, enemiesKilled, level } = req.body;
 
   // The server decides the time: never more than the real time that has passed, 
-  //const elapsed = (Date.now() - stats.run_started_at) / 1000;
-  const seconds = Math.round(survivedSeconds);
+  const elapsed = (Date.now() - stats.run_started_at) / 1000;
+  const seconds = Math.round(Math.min(survivedSeconds, elapsed) * 10) / 10;
   
 
   if (enemiesKilled > Math.ceil(seconds * MAX_KILLS_PER_SECOND)) {
     res.status(400).json({
-      error: { message: 'Invalid result', errors: { enemiesKilled: 'Bloob is not capable of killing this many, ' } },
+      error: { message: 'Invalid result', errors: { enemiesKilled: 'Bloob is not capable of killing this many...' } },
     });
     return;
   }
@@ -97,7 +95,8 @@ statsRouter.patch('/me', requireAuth, (req, res) => {
     `UPDATE stats SET
        total_kills = total_kills + ?,
        best_seconds = MAX(best_seconds, ?),
-       best_level = MAX(best_level, ?)
+       best_level = MAX(best_level, ?),
+       run_started_at = NULL
      WHERE user_id = ?`
   ).run(enemiesKilled, seconds, level, req.user.id);
   res.status(200).json({ stats: toStats(findStats(req.user.id)) });

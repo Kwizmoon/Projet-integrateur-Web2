@@ -10,5 +10,6 @@ CREATE TABLE IF NOT EXISTS stats (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     total_kills INTEGER NOT NULL DEFAULT 0,
     best_seconds REAL NOT NULL DEFAULT 0,
-    best_level INTEGER NOT NULL DEFAULT 1
+    best_level INTEGER NOT NULL DEFAULT 1,
+    run_started_at INTEGER
 );
