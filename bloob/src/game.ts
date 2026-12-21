@@ -412,6 +412,57 @@ function killEnemy(e: Enemy){
   }
 }
 
+// Bloob
+
+function drawBlob(x: number, y: number, r: number, color: string, lookX: number, lookY: number, waving: boolean){
+  
+  const t = performance.now() / 1000;
+  const squash = Math.sin(t * 5) * 0.04;      // respiration
+  const d = Math.hypot(lookX, lookY) || 1;
+  const ox = (lookX / d) * r * 0.08;          // décalage des yeux vers la souris
+  const oy = (lookY / d) * r * 0.08;
+  const dark = '#14162e';
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1 + squash, 1 - squash);
+
+    // Petit bras qui salue (seulement dans le menu)
+  if (waving) {
+    ctx.save();
+    ctx.translate(-r * 0.85, -r * 0.3);
+    ctx.rotate(Math.sin(t * 8) * 0.4 - 0.5);
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.25, r * 0.16, r * 0.32, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Corps
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 1.1, r * 0.95, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  // Yeux
+  ctx.fillStyle = dark;
+  for (const ex of [-0.38, 0.32]) {
+    ctx.beginPath();
+    ctx.ellipse(r * ex + ox, -r * 0.2 + oy, r * 0.13, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Bouche ouverte
+  ctx.beginPath();
+  ctx.arc(ox * 0.6, r * 0.12 + oy * 0.6, r * 0.22, 0, Math.PI);
+  ctx.closePath();
+  ctx.fillStyle = dark;
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function render(){
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0,0, canvas.width, canvas.height);
@@ -514,7 +565,9 @@ function render(){
 
   // Petit « pop » : grossit de 25 % puis revient
   const pop = growFx > 0 ? 1 + Math.sin((1 - growFx / GROW_FX_TIME) * Math.PI) * 0.25 : 1;
-  drawCircle(player.x, player.y, drawR * pop, flashing ? '#ffffff' : (powerTime > 0 ? '#ff8a80' : '#4ecdc4'));
+  const lookX = mouse.x - canvas.width / 2;
+  const lookY = mouse.y - canvas.height / 2;
+  drawBlob(player.x, player.y, drawR * pop, flashing ? '#ffffff' : (powerTime > 0 ? '#ff8a80' : '#4ecdc4'), lookX, lookY, state === 'menu');
 
   ctx.restore();
 
