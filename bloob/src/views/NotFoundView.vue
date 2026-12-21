@@ -11,13 +11,19 @@
 .not-found {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
   gap: 8px;
-  margin-top: 120px;
   color: white;
+  background: #243245;
   font-family: 'Pixelify Sans', sans-serif;
 }
-.not-found h1 { margin: 0; font-size: 128px; color: #4ecdc4; }
-.not-found p { margin: 0; font-size: 24px; }
-.not-found a { margin-top: 16px; color: #4ecdc4; }
+.not-found h1 { margin: 0; font-size: clamp(64px, 14vw, 128px); color: #4ecdc4; line-height: 1; }
+.not-found p { margin: 0; font-size: clamp(20px, 3vw, 24px); }
+.not-found a { margin-top: 16px; color: #4ecdc4; font-size: 20px; }
+.not-found img { max-width: min(320px, 70vw); height: auto; margin-top: 12px; }
 </style>
