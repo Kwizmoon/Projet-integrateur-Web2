@@ -3,6 +3,18 @@ import { onMounted } from 'vue';
 import HUD from './HUD.vue';
 import UpgradeMenu from './UpgradeMenu.vue';
 import SettingsView from './SettingsView.vue';
+import { hud } from '../hud';
+
+const startSound = new Audio('/start.mp3');
+startSound.preload = 'auto';
+
+function startClick(){
+  const son = startSound.cloneNode() as HTMLAudioElement;
+  son.volume = Math.min(1, 0.6 * hud.volume);
+  son.currentTime = 0.1;
+  son.play().catch((e) => console.log(e));
+}
+
 
 onMounted(() => {
   import('../game'); 
@@ -15,5 +27,5 @@ onMounted(() => {
   <SettingsView />
   <UpgradeMenu />
   <h1 id="title">Bloob</h1>
-  <button id="start">Start</button>
+  <button id="start" @pointerdown="startClick">Start</button>
 </template>

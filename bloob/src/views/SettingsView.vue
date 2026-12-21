@@ -8,6 +8,8 @@ const user = ref<{ id: number; username: string; role: 'player' | 'admin' } | nu
 const open = ref(false);
 const message = ref('');
 const players = ref<any[]>([]);
+const clickSound = new Audio('/settings.mp3');
+const startSound = new Audio('/start.mp3');
 
 onMounted(async () => {
   user.value = (await getUser()) ?? null;
@@ -16,12 +18,26 @@ onMounted(async () => {
 watch(open, (isOpen) => { hud.paused = isOpen; });
 
 async function openSettings() {
+    settingClick();
     open.value = true;
     message.value = '';
 
     const all = await api('/stats');
     players.value = all.players ?? [];
 
+}
+
+function settingClick() {
+  const son = clickSound.cloneNode() as HTMLAudioElement;
+  son.volume = Math.min(1, 0.6 * hud.volume);
+  son.currentTime = 0.0719;
+  son.play().catch((e) => console.log(e));
+}
+
+function startClick() {
+  const son = startSound.cloneNode() as HTMLAudioElement;
+  son.volume = Math.min(1, 0.6 * hud.volume);
+  son.play().catch((e) => console.log(e));
 }
 
 function restart() {
@@ -69,7 +85,7 @@ const sortedPlayers = computed(() =>
                 <p>Enemies killed: {{ hud.kills }}</p>
                 <p>HP: {{ hud.hp }}/{{ hud.maxHp }}</p>
                 -->      
-                <button @click="restart">Restart run</button>
+                <button @click="startClick(); restart()">Restart run</button>
             </template>
             <p v-else></p>
 
@@ -99,8 +115,8 @@ const sortedPlayers = computed(() =>
 
             <p>{{ message }}</p>
             <div class="row">
-                <button @click="open = false">Close</button>
-                <button @click="signOut">Sign out</button>
+                <button @click=" settingClick(); open = false">Close</button>
+                <button @click="settingClick(); signOut()">Sign out</button>
             </div>
         </div>
 
