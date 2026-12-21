@@ -11,7 +11,7 @@ startSound.preload = 'auto';
 function startClick(){
   const son = startSound.cloneNode() as HTMLAudioElement;
   son.volume = Math.min(1, 0.6 * hud.volume);
-  son.currentTime = 0.1;
+  son.currentTime = 0.15;
   son.play().catch((e) => console.log(e));
 }
 
