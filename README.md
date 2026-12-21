@@ -9,7 +9,51 @@ Bloob is hungry.
 
 ## Tech Stack
 
-- **Frontend:** Vue3, Typescript
-- **Backend:** Node.js, Javascript
-- **Database:** SQL
+- **Frontend:** Vue 3, Vue Router, TypeScript, Vite, Canvas
+- **Backend:** Node.js, Express, JavaScript
+- **Base de données:** SQLite (`better-sqlite3`)
+
+
+
+## Installation
+
+Prérequis : Node.js 18.11 ou plus récent.
+
+### Backend (`bloob-server/`)
+Créer le fichier .env dans la racine de bloob-server.
+```bash
+cd bloob-server
+npm install
+cp .env.example .env   # puis remplir JWT_SECRET
+npm run db:init        # crée les tables et les données de départ
+npm run dev            # API sur http://localhost:3000
+```
+
+Pour générer la valeur de `JWT_SECRET` et le mettre dans le champ JWT_SECRET:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Le fichier `.env` n'est pas dans le dépôt. Un compte administrateur est créé par `seed.sql` : `admin` / `admin123`.
+
+### Frontend (`bloob/`)
+
+```bash
+cd bloob
+npm install
+npm run dev            # http://localhost:5173
+```
+> http://localhost:5173/play dans un navigateur pour jouer.
+
+## Exigences du projet 
+
+| Exigence |  |
+| --- | --- |
+| **Spécification** | Le joueur déplace Bloob à la souris dans un monde plus grand que l'écran. Des ennemis le poursuivent et lui font perdre des points de vie au contact. Tuer des ennemis donne de l'expérience (orbes d'XP). À chaque niveau, le jeu s'arrête et le joueur choisit 1 amélioration sur 3 (vitesse, soin, taille, tir). Un boss apparaît à un niveau donné. La partie se termine quand les points de vie tombent à 0. |
+| **Flux** | Une partie passe par les états *menu* (en attente), *playing* (en cours), *upgrade* (pause pour choisir une amélioration) et *gameover* (terminée). Start fait passer à *playing*, assez d'XP à *upgrade*, le choix d'une amélioration retourne à *playing*, 0 point de vie mène à *gameover*, et Espace ou « Restart run » relance une partie. Côté serveur, `POST /api/stats/start` ouvre la partie et `PATCH /api/stats/me` la termine. |
+| **Ressources et tables** | `users` (joueurs, avec rôle `player` ou `admin`) et `stats` (ennemis tués au total, meilleur temps de survie, meilleur niveau), liées par `user_id`. |
+| **Validation côté serveur** | Le serveur valide la connexion de l'utilisateur avec un username et password (401 si erreur). Le serveur note l'heure de début de chaque partie et plafonne le temps reçu au temps réel écoulé. Il refuse un résultat sans partie en cours (409) ou envoyé deux fois, valide chaque champ (400, une erreur par champ), vérifie que le nombre d'ennemis tués est plausible pour le temps joué, puis calcule lui-même le total et les meilleurs scores. Limite : le jeu s'exécute dans le navigateur, le serveur ne voit pas les coups, seulement le résultat. |
+| **Les quatre opérations** | Ressource compte et stats : créer (`POST /api/auth/register` crée le joueur et ses stats), lire (`GET /api/stats/me`), modifier (`PATCH /api/stats/me`, modifie propre stats), supprimer (`DELETE /api/auth/me`, qui supprime aussi les stats). |
+| **Autorisation** | 401 sans jeton valide. Chaque route de stats utilise l'identité du jeton : un joueur ne peut modifier que ses propres stats.  \. Le panneau Settings de l'interface s'adapte au rôle : l'admin peut appliquer une amélioration sur commande. |
 
