@@ -79,4 +79,29 @@ authRouter.get('/me', requireAuth, (req, res) => {
     return res.status(200).json({ user })
 });
 
+// DELETE YOUR ACCOUNT
+authRouter.delete('/me', requireAuth, (req, res) => {
+
+    const { password } = req.body ?? {};
+
+    if(typeof password !== 'string' || password === ''){
+        res.status(400).json({error : {message : 'Password required', errors: { password : 'Password required' }}});
+        return;
+    }
+
+    const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
+    if(!user || !bcrypt.compareSync(password, user.password_hash)){
+        res.status(403).json({error: {message : 'Wrong password', errors: {password : 'Wrong password'}}});
+        return;
+    }
+
+    const removeAccount = db.transaction((id) => {
+        db.prepare('DELETE FROM stats WHERE user_id = ?').run(id);
+        db.prepare('DELETE FROM users WHERE id = ?').run(id);
+    });
+    
+    removeAccount(req.user.id);
+    return res.status(200).json({ok : true});
+});
+
 

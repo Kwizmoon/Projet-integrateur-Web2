@@ -30,6 +30,16 @@ export async function getUser() {
     return body.user as {id: number; username: string; role: 'player' | 'admin'};  
 }
 
+export async function deleteUser() {
+    const res = await fetch(API + '/auth/me', {
+        method : 'DELETE',
+        headers: {'Content-Type' : 'application/json'},
+       
+    })
+
+    return res;
+}
+
 export function logout() {
     localStorage.removeItem('token');
 }

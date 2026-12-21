@@ -2,12 +2,15 @@
 import { ref, watch, onMounted, computed } from 'vue';
 import { hud, actions } from '../hud';
 import { UPGRADES } from '../upgrades';
-import { getUser, logout, api } from '../api.ts';
+import { getUser, logout, api, deleteUser } from '../api.ts';
 
 const user = ref<{ id: number; username: string; role: 'player' | 'admin' } | null>(null);
 const open = ref(false);
 const message = ref('');
 const players = ref<any[]>([]);
+const confirmingDelete = ref(false);
+const deletePassword = ref('');
+const deleteError = ref('');
 const clickSound = new Audio('/settings.mp3');
 const startSound = new Audio('/start.mp3');
 
@@ -17,16 +20,8 @@ onMounted(async () => {
 
 watch(open, (isOpen) => { hud.paused = isOpen; });
 
-async function openSettings() {
-    settingClick();
-    open.value = true;
-    message.value = '';
 
-    const all = await api('/stats');
-    players.value = all.players ?? [];
-
-}
-
+// ---- Sons ---- // 
 function settingClick() {
   const son = clickSound.cloneNode() as HTMLAudioElement;
   son.volume = Math.min(1, 0.6 * hud.volume);
@@ -38,6 +33,49 @@ function startClick() {
   const son = startSound.cloneNode() as HTMLAudioElement;
   son.volume = Math.min(1, 0.6 * hud.volume);
   son.play().catch((e) => console.log(e));
+}
+
+// -----Settings----- //
+
+async function openSettings() {
+    settingClick();
+    open.value = true;
+    message.value = '';
+
+    const all = await api('/stats');
+    players.value = all.players ?? [];
+
+}
+
+// ----- Delete account with password ----- //
+
+function confirmDelete(){
+  confirmingDelete.value = true;
+  deletePassword.value = '';
+  deleteError.value = '';
+}
+
+function cancelDelete() {
+  confirmingDelete.value = false;
+  deletePassword.value = '';
+  deleteError.value = '';
+}
+
+async function deleteAccount() {
+
+  if(!deletePassword.value){
+    deleteError.value = 'Enter your password.';
+    return;
+  }
+  const res = await api('/auth/me', {
+    method: 'DELETE',
+    body: JSON.stringify({ password: deletePassword.value }),
+  });
+  if(res.error){
+    deleteError.value = res.error.errors?.password ?? res.error.message;
+    return;
+  }
+  signOut();
 }
 
 function restart() {
@@ -55,6 +93,8 @@ function signOut() {
   window.location.href = '/login'; 
 }
 
+
+
 const sortedPlayers = computed(() =>
   [...players.value].sort(
     (a, b) =>
@@ -71,6 +111,7 @@ const sortedPlayers = computed(() =>
   <button v-if="hud.state !== 'upgrade'" class="settings-btn" @click="openSettings">⚙️</button>
 
   <div v-if="open" class="panel-backdrop">
+    <button class="close-btn" @click=" settingClick(); open = false" >Close</button>
     <div class="panels">
         <div class="panel">
             <h1>Settings</h1>
@@ -85,7 +126,7 @@ const sortedPlayers = computed(() =>
                 <p>Enemies killed: {{ hud.kills }}</p>
                 <p>HP: {{ hud.hp }}/{{ hud.maxHp }}</p>
                 -->      
-                <button @click="startClick(); restart()">Restart run</button>
+                <button class="restart-btn" @click ="startClick(); restart()" style="font: 16px 'Pixelify Sans', monospace">Restart run</button>
             </template>
             <p v-else></p>
 
@@ -115,9 +156,15 @@ const sortedPlayers = computed(() =>
 
             <p>{{ message }}</p>
             <div class="row">
-                <button @click=" settingClick(); open = false">Close</button>
-                <button @click="settingClick(); signOut()">Sign out</button>
+                
+                <button @click="settingClick(); signOut()" style="font: 16px 'Pixelify Sans', monospace">Sign out</button>
+                
             </div>
+
+            <div class="row" v-if="!confirmingDelete">
+              <button @click="settingClick(); confirmDelete()" style="font: 16px 'Pixelify Sans', monospace">Delete account</button>
+            </div>
+
         </div>
 
         <div v-if="open" class="panel2">
@@ -151,9 +198,24 @@ const sortedPlayers = computed(() =>
 
   </div>
 
+  <div v-if="confirmingDelete" class="modal-backdrop" @click.self="cancelDelete">
+  <div class="modal">
+    <h2>Delete your account?</h2>
+    <p class="warn">This action is irreversible.</p>
+    <input type="password" v-model="deletePassword" placeholder="Password" @keyup.enter="deleteAccount" />
+    <p class="modal-error">{{ deleteError }}</p>
+    <div class="modal-actions">
+      <button class="danger" @click="settingClick(); deleteAccount()">Delete</button>
+      <button @click="settingClick(); cancelDelete()">Cancel</button>
+    </div>
+  </div>
+</div>
+
 </template>
 
 <style scoped>
+
+
 .panel-backdrop {
     display: flex;
     align-items: center;
@@ -241,6 +303,23 @@ const sortedPlayers = computed(() =>
   accent-color: #4ecdc4;
 }
 
+/* Close button */
+
+.close-btn{
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  padding: 8px 16px;
+  font: 16px 'Pixelify Sans', monospace;
+  color: #1a1a2e;
+  background: #4ecdc4;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.close-btn:hover { filter: brightness(1.15); }
+
 /* LEADERBOARD */
 .leaderboard {
   width: 100%;
@@ -281,4 +360,40 @@ const sortedPlayers = computed(() =>
   color: #94a3b8;
   padding: 16px 6px;
 }
+
+/* Panneau pour supprimer un compte */
+
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+}
+.modal {
+  width: 380px; max-width: 90vw;
+  padding: 28px;
+  color: white; text-align: center;
+  background: #243245;
+  border: 2px solid #e94560;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-family: 'Pixelify Sans', sans-serif;
+}
+.modal h2 { margin: 0 0 8px; }
+.modal .warn { margin: 0 0 16px; color: #e94560; font-size: 14px; }
+.modal input {
+  box-sizing: border-box; width: 100%;
+  padding: 10px 12px;
+  font: 16px 'Pixelify Sans', sans-serif; color: white;
+  background: #1e293a; border: 1px solid #2d3748; border-radius: 4px; outline: none;
+}
+.modal input:focus { border-color: #4ecdc4; }
+.modal-error { min-height: 1.2em; margin: 8px 0; color: #e94560; font-size: 14px; }
+.modal-actions { display: flex; justify-content: center; gap: 12px; }
+.modal-actions button {
+  padding: 8px 20px; font: 16px sans-serif;
+  color: #1a1a2e; background: #4ecdc4;
+  border: 0; border-radius: 4px; cursor: pointer; transition: 0.2s;
+}
+.modal-actions button:hover { filter: brightness(1.15); }
+.modal-actions .danger { color: white; background: #e94560; }
 </style>
