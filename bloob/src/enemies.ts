@@ -44,6 +44,58 @@ export class Projectile {
   }
 }
 
+export class EatingProjectile extends Projectile {
+  speed: number;
+  dirX: number;
+  dirY: number;
+  maxGrowthRadius = 35;
+  redirected = false;
+
+  constructor(x: number, y: number, vx: number, vy: number) {
+    super(x, y, vx, vy);
+
+    this.speed = Math.hypot(vx, vy);
+    this.dirX = vx / this.speed;
+    this.dirY = vy / this.speed;
+
+    this.r = 12;
+    this.color = '#6c5ce7';
+    this.life = 8;
+  }
+
+  update(dt: number) {
+    this.x += this.dirX * this.speed * dt;
+    this.y += this.dirY * this.speed * dt;
+    this.life -= dt;
+  }
+
+  grow() {
+    //limit groth and speed
+    this.r = Math.min(this.r + 5, 80);
+    this.speed = Math.min(this.speed + 25, 1000);
+  }
+
+  redirect(player: Target) {
+  const dx = player.x - this.x;
+  const dy = player.y - this.y;
+  const dist = Math.hypot(dx, dy) || 1;
+
+  this.dirX = dx / dist;
+  this.dirY = dy / dist;
+  this.redirected = true;
+}
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#feca57';
+    ctx.stroke();
+  }
+}
+
 // ---------- Classe de base ----------
 export abstract class Enemy {
   x: number; y: number; r: number; speed: number;
@@ -101,7 +153,7 @@ export class Grunt extends Enemy {
 export class Shooter extends Enemy {
   angle = 0;
   cooldown = 1;
-  hp = 3;
+  hp = 2;
 
   constructor(x: number, y: number) {
     super(x, y, 18, 110);
@@ -197,7 +249,7 @@ export function createEnemy(level: number, player: Target, screenW: number, scre
 
   const kinds: EnemyKind[] = [Grunt, Grunt]; // le cercle est deux fois plus fréquent
   if (level >= SHOOTER_LEVEL && !(enemies.find((e): e is RedBoss => e instanceof RedBoss))) kinds.push(Shooter);
-  if (level >= CHARGER_LEVEL) kinds.push(Charger);
+  if (level >= CHARGER_LEVEL && !(enemies.find((e): e is ShooterBoss => e instanceof ShooterBoss))) kinds.push(Charger);
 
   const Kind = kinds[Math.floor(Math.random() * kinds.length)];
   return new Kind(x, y);
@@ -295,12 +347,88 @@ export class RedBoss extends Enemy {
   }
 }
 
-export function createBoss(player: Target, screenW: number, screenH: number): Enemy {
+export class ShooterBoss extends Enemy {
+  angle = 0;
+  cooldown = 1;
+  hp = 15;
+
+  constructor(x: number, y: number) {
+    super(x, y, 45, 85);
+  }
+
+  update(dt: number, player: Target, projectiles: Projectile[], mul: number) {
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy);
+
+    this.angle = Math.atan2(dy, dx);
+
+    if (dist > 450) {
+      this.moveToward(player, this.speed * mul, dt);
+    }
+
+    this.cooldown -= dt;
+
+    if (this.cooldown <= 0 && dist < 900) {
+      const speed = 400;
+
+      projectiles.push(
+        new EatingProjectile(
+          this.x + Math.cos(this.angle) * this.r,
+          this.y + Math.sin(this.angle) * this.r,
+          Math.cos(this.angle) * speed,
+          Math.sin(this.angle) * speed
+        )
+      );
+
+      this.cooldown = 3;
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+
+    ctx.beginPath();
+    ctx.moveTo(this.r, 0);
+    ctx.lineTo(-this.r * 0.7, this.r * 0.9);
+    ctx.lineTo(-this.r * 0.7, -this.r * 0.9);
+    ctx.closePath();
+
+    ctx.fillStyle = this.hurtTimer > 0 ? '#ff8f8f' : '#6c5ce7';
+    ctx.fill();
+
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#feca57';
+    ctx.stroke();
+
+    ctx.restore();
+
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(this.hp), this.x, this.y);
+  }
+}
+
+
+
+
+type BossFactory = (x: number, y: number, unit: number) => Enemy;
+
+export function createBoss(
+  player: Target,
+  screenW: number,
+  screenH: number,
+  factory: BossFactory
+): Enemy {
   const angle = Math.random() * Math.PI * 2;
   const dist = Math.max(screenW, screenH) / 2 + 250;
-  return new RedBoss(
-    clamp(player.x + Math.cos(angle) * dist, 0, WORLD),
-    clamp(player.y + Math.sin(angle) * dist, 0, WORLD),
-    player.r, // 5 × ton rayon au moment où il apparaît
-  );
+
+  const x = clamp(player.x + Math.cos(angle) * dist, 0, WORLD);
+  const y = clamp(player.y + Math.sin(angle) * dist, 0, WORLD);
+
+  return factory(x, y, player.r);
 }

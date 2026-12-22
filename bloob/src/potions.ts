@@ -1,11 +1,12 @@
 import type { Target } from "./enemies";
 
-export type PotionKind = 'heal' | 'speed' | 'power';
+export type PotionKind = 'heal' | 'speed' | 'power' | 'attack_speed';
 
 export const COLORS : Record<PotionKind, string> = {
     heal: '#2ecc71',
     speed: '#3498db',
     power: '#e74c3c',
+    attack_speed: '#803057'
 };
 
 const WORLD = 4000;
@@ -39,12 +40,13 @@ export const POTION_INFO: Record<PotionKind, string> = {
     heal: '+10 HP',
     speed: '+10% speed',
     power: '+5 damage',
+    attack_speed: 'double attack speed'
 };
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 export function randomPotion(around?: Target): Potion {
-  const kinds: PotionKind[] = ['heal', 'speed', 'power'];
+  const kinds: PotionKind[] = ['heal', 'speed', 'power', 'attack_speed'];
   const kind = kinds[Math.floor(Math.random() * kinds.length)];
 
   if (!around) {
