@@ -78,7 +78,7 @@ function start(){
   survived = 0;
   invuln = 0;
   state = 'playing';
-  level = 4;
+  level = 0;
   picked.length = 0;
   music.currentTime = 0;
   startMusic();
