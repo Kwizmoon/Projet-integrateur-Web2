@@ -296,19 +296,19 @@ function update(dt: number) {
   }
 
   // Apparition des boss aux niveaux 5 et 10
-  /*
+  
   const bossAlive = enemies.some(
     (e) => e instanceof RedBoss || e instanceof ShooterBoss
   );
-  */
+  
 
   if (level >= BOSS_LEVEL) {
-  if (level == 10 && !shooterBossSpawned) {
+  if (level >= 10 && !shooterBossSpawned && !bossAlive) {
     enemies.push(
       createBoss(player, canvas.width, canvas.height, (x, y) => new ShooterBoss(x, y))
     );
     shooterBossSpawned = true;
-  } else if (level === 5 && !redBossSpawned) {
+  } else if (level >= 5 && !redBossSpawned) {
     enemies.push(
       createBoss(player, canvas.width, canvas.height, (x, y, unit) => new RedBoss(x, y, unit))
     );
@@ -382,9 +382,14 @@ function update(dt: number) {
 
     if (!e.touches(player)) continue;
 
-    if (e.hit(power)) {
-      hurtPlayer();
-      if (e.dead) killEnemy(e);
+    if (e instanceof RedBoss) {
+      killPlayer();
+      break;
+    } else {
+      if (e.hit(power)) {
+        hurtPlayer();
+        if (e.dead) killEnemy(e);
+      }
     }
   }
 
@@ -397,6 +402,10 @@ function update(dt: number) {
     // Le projectile du ShooterBoss mange les ennemis
 
     if (p instanceof EatingProjectile) {
+      if (p.hits(player)) {
+        killPlayer();
+        break;
+      }
       if (!p.redirected && p.r >= p.maxGrowthRadius) {
         p.redirect(player);
       }
@@ -792,8 +801,8 @@ function render() {
 
   const lookX = mouse.x - canvas.width / 2;
   const lookY = mouse.y - canvas.height / 2;
-
-  drawBlob(
+  if (state !== 'gameover') {
+    drawBlob(
     player.x,
     player.y,
     drawR * pop,
@@ -802,6 +811,8 @@ function render() {
     lookY,
     state === 'menu'
   );
+  }
+
 
   ctx.restore();
 
