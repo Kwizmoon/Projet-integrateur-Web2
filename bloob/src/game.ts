@@ -1,7 +1,7 @@
 import { hud , actions } from './hud';
 import { pick3, UPGRADES, type Upgrade } from './upgrades';
 import { api } from './api.ts';
-import { createEnemy, createBoss, RedBoss, BOSS_LEVEL, Projectile, type Enemy } from './enemies';
+import { createEnemy, createBoss, RedBoss, Grunt, BOSS_LEVEL, Projectile, type Enemy } from './enemies';
 import { randomPotion, COLORS, POTION_INFO ,type Potion } from './potions';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
@@ -78,7 +78,7 @@ function start(){
   survived = 0;
   invuln = 0;
   state = 'playing';
-  level = 1;
+  level = 4;
   picked.length = 0;
   music.currentTime = 0;
   startMusic();
@@ -104,7 +104,7 @@ function start(){
   kills = 0;
   runActive = true;
 
-   api('/stats/start', { method: 'POST' });
+  api('/stats/start', { method: 'POST' });
 }
 
 window.addEventListener('keydown', (e) => {
@@ -123,7 +123,7 @@ let bossSpawned = false;
 export const enemies: Enemy[] = []; 
 const projectiles: Projectile[] = [];
 
-const MAX_ENEMIES = 40;
+const MAX_ENEMIES = 100;
 const SPAWN_INTERVAL = 1.2;
 
 let spawnTimer = 0;
@@ -255,48 +255,95 @@ function update(dt: number) {
     spawnTimer = Math.max(0.3, SPAWN_INTERVAL - level * 0.1); // le temps qu'il spawn (1.2 sec)
   }
 
-  for (const e of enemies) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
-  for (const e of enemies) e.update(dt, player, projectiles, enemySpeedMul);
+for (const e of enemies) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
+for (const e of enemies) e.update(dt, player, projectiles, enemySpeedMul);
 
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const e = enemies[i];
-    const boss = enemies.find((e): e is RedBoss => e instanceof RedBoss);
-    if (boss) {
-      for (let i = enemies.length - 1; i >= 0; i--) {
+// Boss eats enemies and launches minions
+const boss = enemies.find((e): e is RedBoss => e instanceof RedBoss);
+
+if (boss) {
+    // Eat enemies and regain HP
+    for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
+
         if (e !== boss && boss.touches(e)) {
-          enemies.splice(i, 1);
-          boss.eat();
+            enemies.splice(i, 1);
+            boss.eat();
         }
-      }
     }
 
-    for (let i = enemies.length - 1; i >= 0; i--) {
+    // Launch a small red enemy every 4 seconds
+    if (boss.projectileCooldown <= 0) {
+        const minionIndex = enemies.findIndex(e => e instanceof Grunt);
+
+        if (minionIndex !== -1) {
+            const minion = enemies[minionIndex];
+
+            const angle = Math.atan2(
+                player.y - minion.y,
+                player.x - minion.x
+            );
+
+            const projectile = new Projectile(
+                minion.x,
+                minion.y,
+                Math.cos(angle) * 350,
+                Math.sin(angle) * 350
+            );
+
+            projectile.color = '#e94560';
+            projectile.r = minion.r;
+            projectile.life = 4;
+
+            projectiles.push(projectile);
+            enemies.splice(minionIndex, 1);
+
+            boss.projectileCooldown = 4;
+        }
+    }
+}
+
+// Enemy collision with player
+for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
+
     if (!e.touches(player)) continue;
 
-    if (e instanceof RedBoss) {
-      if (e.hit(power)) {
-        hurtPlayer();
-        if (e.dead) killEnemy(e);
-      }
-    } else if (e.hit(power)) {
+  if (e instanceof RedBoss) {
+    if (e.hit(power)) {
       hurtPlayer();
       if (e.dead) killEnemy(e);
     }
-  }
+  } else {
+    if (e.hit(power)) {
+      hurtPlayer();
+      if (e.dead) killEnemy(e);
+    }
+}
+}
+
+// Projectile collision with player
+for (let i = projectiles.length - 1; i >= 0; i--) {
+  const p = projectiles[i];
+  p.update(dt);
+
+  // boss projectiles
+  if (p.fromBoss && p.transformTimer <= 0) {
+    const grunt = new Grunt(p.x, p.y);
+    grunt.r = p.r;
+    grunt.speed = 250;
+    enemies.push(grunt);
+    projectiles.splice(i, 1);
+    continue;
   }
 
-  for (let i = projectiles.length - 1; i >= 0; i--) {
-    const p = projectiles[i];
-    p.update(dt);
-    if (p.hits(player)) {
-      projectiles.splice(i, 1);
-      hurtPlayer();
-    } else if (p.dead) {
-      projectiles.splice(i, 1);
-    }
+  if (p.hits(player)) {
+    projectiles.splice(i, 1);
+    hurtPlayer();
+  } else if (p.dead) {
+    projectiles.splice(i, 1);
   }
+}
   // Projectile du Player quand il upgrade pour un tir automatique
   fireTimer -= dt;
   if(player.shots > 0 && fireTimer <= 0){
@@ -399,6 +446,17 @@ function hurtPlayer() {
     music.pause();
     playSound(gameOverSound);
   }
+  if (player.hp <= 0) {
+    killPlayer();
+  }
+}
+
+function killPlayer() {
+    player.hp = 0;
+    endRun();
+    state = 'gameover';
+    music.pause();
+    playSound(gameOverSound);
 }
 
 function killEnemy(e: Enemy){

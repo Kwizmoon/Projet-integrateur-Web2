@@ -15,6 +15,9 @@ export class Projectile {
   life = 4; // secondes
   color = '#ff9f43';
   damage = 1;
+  // Pour transofmer les projectiles du boss en ennemis
+  transformTimer = 2;
+  fromBoss = false;
 
   constructor(x: number, y: number, vx: number, vy: number) {
     this.x = x; this.y = y; this.vx = vx; this.vy = vy;
@@ -26,6 +29,7 @@ export class Projectile {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.life -= dt;
+    if (this.fromBoss) this.transformTimer -= dt;
   }
 
   hits(t: Target) {
@@ -203,15 +207,16 @@ export const BOSS_LEVEL = 5;
 
 export class RedBoss extends Enemy {
 
-    hp = 5;
-    maxHP = 12;
-    unit: number;
-    angle = 0;
-    cooldown = 2;
-    hurtTimer = 0;
+  hp = 10;
+  maxHP = 20;
+  unit: number;
+  angle = 0;
+  cooldown = 2;
+  hurtTimer = 0;
+  projectileCooldown = 4;
 
   constructor(x: number, y: number, unit: number) {
-    super(x, y, unit * 5, 90);
+    super(x, y, unit * 5, 110);
     this.unit = unit;
   }
 
@@ -234,14 +239,42 @@ export class RedBoss extends Enemy {
     return true;
   }
 
-  update(dt: number, player: Target, _p: Projectile[], mul: number) {
+  update(dt: number, player: Target, projectiles: Projectile[], mul: number) {
 
-    const dx = player.x - this.x;
-    const dy = player.y - this.y;
-    const dist = Math.hypot(dx, dy);
-    this.angle = Math.atan2(dy, dx);
+  const dx = player.x - this.x;
+  const dy = player.y - this.y;
+  const dist = Math.hypot(dx, dy);
 
-    if(dist > this.r + 150) this.moveToward(player, this.speed * mul, dt);
+  this.angle = Math.atan2(dy, dx);
+
+  if (dist > this.r + 150) {
+    this.moveToward(player, this.speed * mul, dt);
+  }
+
+  this.cooldown -= dt;
+
+  if (this.cooldown <= 0 && this.hp > 10) {
+    const speed = 350;
+    const projectile = new Projectile(
+      this.x + Math.cos(this.angle) * this.r,
+      this.y + Math.sin(this.angle) * this.r,
+      Math.cos(this.angle) * speed,
+      Math.sin(this.angle) * speed
+    );
+
+    projectile.color = '#e94560';
+    projectile.r = this.unit;
+    projectile.life = 4;
+
+    projectiles.push(projectile);
+    projectile.fromBoss = true;
+    projectile.transformTimer = 2;
+
+    this.hp -= 2;
+    this.resize();
+
+    this.cooldown = 4;
+  }
   }
 
   draw(ctx: CanvasRenderingContext2D) {
