@@ -71,6 +71,7 @@ canvas { display: block; }
   padding: clamp(1.5rem, 4vw, 3rem);
   box-sizing: border-box;
   background: #243245;
+  border: 1px solid rgb(255 255 255 / 0.35);
   border-radius: 1rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -117,9 +118,9 @@ canvas { display: block; }
 }
 
 .auth button[type="submit"]{
-  padding: 12px;
+  padding: 14px;
   color: white;
-  background: #20b2aa;
+  background: #20b2ab;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -135,6 +136,17 @@ canvas { display: block; }
   transform: scale(0.98);
 }
 
+.auth .guest-btn {
+  padding: 14px;
+  color: white;
+  background: #354559;
+  border: 0.1px solid rgb(255 255 255 / 0.35);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+
 .auth .link-btn {
     display: flex;
     flex-direction: column;
@@ -148,18 +160,19 @@ canvas { display: block; }
 
 .auth .link-btn:hover {
     transform: scale(1);
-    color: rgb(81, 81, 205);
+    color: rgb(30, 72, 132);
 }
+
 
 
 .error {
   margin: 0;
-  color: #e94560;
+  color: #e94560b9;
   font-size: 14px;
 }
 
 .auth .input-error {
     font-size: small;
-    color: #e94560;
+    color: #e94560b9;
 }
 

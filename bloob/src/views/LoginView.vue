@@ -28,6 +28,10 @@ function goToRegister() {
     router.push('/register'); // page de register
 }
 
+function goToPlay() {
+    router.push('/play');
+}
+
 </script>
 
 <template>
@@ -48,7 +52,10 @@ function goToRegister() {
         <button type="submit">Sign in</button>
 
         <button type="button" class="link-btn" @click="goToRegister">Create account</button>
+
+        <button type="button" class="guest-btn" @click="goToPlay">Play as guest</button>
     </form>
 
 </template>
+
 
