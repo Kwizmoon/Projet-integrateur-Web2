@@ -268,7 +268,7 @@ export class RedBoss extends Enemy {
   projectileCooldown = 4;
 
   constructor(x: number, y: number, unit: number) {
-    super(x, y, unit * 5, 110);
+    super(x, y, unit * 5, 120);
     this.unit = unit;
   }
 
@@ -299,9 +299,9 @@ export class RedBoss extends Enemy {
 
   this.angle = Math.atan2(dy, dx);
 
-  if (dist > this.r + 150) {
-    this.moveToward(player, this.speed * mul, dt);
-  }
+
+  this.moveToward(player, this.speed * mul, dt);
+
 
   this.cooldown -= dt;
 

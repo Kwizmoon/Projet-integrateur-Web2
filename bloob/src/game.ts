@@ -80,7 +80,7 @@ function start() {
   survived = 0;
   invuln = 0;
   state = 'playing';
-  level = 0;
+  level = 4;
   picked.length = 0;
   music.currentTime = 0;
   startMusic();
@@ -169,6 +169,9 @@ let attackBoost = 0;
 const MAGNET_TIME = 8;
 let magnetBoost = 0;
 
+let playerFlash = 0;
+const PLAYER_FLASH_TIME = 0.2;
+
 const MAX_POTIONS = 6;
 const POTION_INTERVAL = 8;
 const SPEED_BONUS = 1.1;
@@ -216,6 +219,7 @@ const SHOT_INTERVAL = 1.2;
 const BULLET_SPEED = 650;
 const ATTACK_BOOST_TIME = 10;
 
+
 // Choix des upgrades
 
 let choices: Upgrade[] = [];
@@ -262,6 +266,8 @@ function update(dt: number) {
 
   survived += dt;
   invuln = Math.max(0, invuln - dt);
+
+  playerFlash = Math.max(0, playerFlash - dt);
 
   // Déplacement du joueur
 
@@ -429,7 +435,7 @@ function update(dt: number) {
     if (p.fromBoss && p.transformTimer <= 0) {
       const grunt = new Grunt(p.x, p.y);
       grunt.r = p.r;
-      grunt.speed = 250;
+      grunt.speed = 500;
       enemies.push(grunt);
       projectiles.splice(i, 1);
       continue;
@@ -597,18 +603,12 @@ function endRun() {
 
 function hurtPlayer() {
   player.hp -= 1;
+  playerFlash = PLAYER_FLASH_TIME;
 
   const son = deathSound.cloneNode() as HTMLAudioElement;
   son.volume = 0.6;
   son.currentTime = 0.4;
   son.play().catch((e) => console.log(e));
-
-  if (player.hp <= 0) {
-    endRun();
-    state = 'gameover';
-    music.pause();
-    playSound(gameOverSound);
-  }
 
   if (player.hp <= 0) {
     killPlayer();
@@ -827,7 +827,7 @@ function render() {
     player.x,
     player.y,
     drawR * pop,
-    flashing ? '#ffffff' : (powerTime > 0 ? '#ff8a80' : '#4ecdc4'),
+    playerFlash > 0 ? '#ffa4a480' : (flashing ? '#ffffff' : (powerTime > 0 ? '#ff8a80' : '#4ecdc4')), // for hurt flash and powerup
     lookX,
     lookY,
     state === 'menu'
@@ -889,7 +889,7 @@ function frame(now: number) {
   hud.state = state;
   hud.kills = kills;
 
-  music.volume = 0.3 * hud.volume / 3;
+  music.volume = 0.3 * hud.volume / 2;
 }
 
 requestAnimationFrame(frame);
