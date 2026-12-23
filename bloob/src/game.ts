@@ -20,10 +20,12 @@ const levelUpSound = new Audio('/levelup.mp3');
 const selectUpgrade = new Audio('/upgrade.mp3');
 const potionSound = new Audio('/potions.mp3');
 const gameOverSound = new Audio('/gameOver.mp3');
+const xpSound = new Audio('/xp-pick-uo.mp3');
 
 music.loop = true;
 music.volume = 0.3;
 deathSound.volume = 0.6;
+
 
 function startMusic() {
   if (music.paused) music.play().catch((e) => console.log(e));
@@ -164,7 +166,8 @@ let power = 1;
 let powerTime = 0;
 const POWER_TIME = 10;
 let attackBoost = 0;
-
+const MAGNET_TIME = 8;
+let magnetBoost = 0;
 
 const MAX_POTIONS = 6;
 const POTION_INTERVAL = 8;
@@ -555,6 +558,24 @@ function update(dt: number) {
       powerTime = POWER_TIME;
     } else if (p.kind === 'attack_speed'){
       attackBoost = ATTACK_BOOST_TIME;
+    } else if (p.kind === 'magnet') {
+      magnetBoost = MAGNET_TIME;  
+    }
+  }
+
+  if (magnetBoost > 0) {
+    magnetBoost -= dt;
+
+    for (const o of orbs) {
+        const dx = player.x - o.x;
+        const dy = player.y - o.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > player.r) {
+            const speed = 500;
+            o.x += (dx / dist) * speed * dt;
+            o.y += (dy / dist) * speed * dt;
+        }
     }
   }
 }
