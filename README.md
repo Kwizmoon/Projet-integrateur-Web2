@@ -1,5 +1,7 @@
 # BLOOB
 
+De **Bao Tran Bach** et **Mohamed Banwan**
+
 Bloob is hungry.
 
 <img width="128" height="128" alt="blueblob_jump" src="https://github.com/user-attachments/assets/3a52d315-3b43-4cae-91c4-88d677efd0f5" />
@@ -7,12 +9,9 @@ Bloob is hungry.
 ![He must kill every shape and color..](./reveal.svg)
 
 
-## Tech Stack
+Bloob est un jeu d'arcade de survie en solo, joué dans le navigateur. Le joueur déplace Bloob à la souris dans une grande arène, tue les ennemis qui le poursuivent et gagne de l'expérience. À chaque niveau, il choisit une amélioration parmi plusieurs. Plus on avance, plus les ennemis sont nombreux et différents, jusqu'à l'arrivée d'un boss. La partie se termine quand les points de vie du joueur tombent à zéro.
 
-- **Frontend:** Vue 3, Vue Router, TypeScript, Vite, Canvas
-- **Backend:** Node.js, Express, JavaScript
-- **Base de données:** SQLite (`better-sqlite3`)
-
+Les joueurs ont un compte. Le serveur conserve leur total d'ennemis tués, leur meilleur temps de survie et leur meilleur niveau.\
 
 
 ## Installation
@@ -50,10 +49,16 @@ npm run dev            # http://localhost:5173
 
 | Exigence |  |
 | --- | --- |
-| **Spécification** | Le joueur déplace Bloob à la souris dans un monde plus grand que l'écran. Des ennemis le poursuivent et lui font perdre des points de vie au contact. Tuer des ennemis donne de l'expérience (orbes d'XP). À chaque niveau, le jeu s'arrête et le joueur choisit 1 amélioration sur 3 (vitesse, soin, taille, tir). Un boss apparaît à un niveau donné. La partie se termine quand les points de vie tombent à 0. |
+| **Spécification** | Le joueur déplace Bloob à la souris dans un monde plus grand que l'écran. Des ennemis le poursuivent et lui font perdre des points de vie au contact. Tuer des ennemis donne de l'expérience (orbes d'XP). À chaque niveau, le jeu s'arrête et le joueur choisit 1 amélioration (vitesse, soin, taille, tir). Un boss apparaît à un niveau donné. La partie se termine quand les points de vie tombent à 0. |
 | **Flux** | Une partie passe par les états *menu* (en attente), *playing* (en cours), *upgrade* (pause pour choisir une amélioration) et *gameover* (terminée). Start fait passer à *playing*, assez d'XP à *upgrade*, le choix d'une amélioration retourne à *playing*, 0 point de vie mène à *gameover*, et Espace ou « Restart run » relance une partie. Côté serveur, `POST /api/stats/start` ouvre la partie et `PATCH /api/stats/me` la termine. |
 | **Ressources et tables** | `users` (joueurs, avec rôle `player` ou `admin`) et `stats` (ennemis tués au total, meilleur temps de survie, meilleur niveau), liées par `user_id`. |
 | **Validation côté serveur** | Le serveur valide la connexion de l'utilisateur avec un username et password (401 si erreur). Le serveur note l'heure de début de chaque partie et plafonne le temps reçu au temps réel écoulé. Il refuse un résultat sans partie en cours (409) ou envoyé deux fois, valide chaque champ (400, une erreur par champ), vérifie que le nombre d'ennemis tués est plausible pour le temps joué, puis calcule lui-même le total et les meilleurs scores. Limite : le jeu s'exécute dans le navigateur, le serveur ne voit pas les coups, seulement le résultat. |
 | **Les quatre opérations** | Ressource compte et stats : créer (`POST /api/auth/register` crée le joueur et ses stats), lire (`GET /api/stats/me`), modifier (`PATCH /api/stats/me`, modifie propre stats), supprimer (`DELETE /api/auth/me`, qui supprime aussi les stats). |
 | **Autorisation** | 401 sans jeton valide. Chaque route de stats utilise l'identité du jeton : un joueur ne peut modifier que ses propres stats.  \. Le panneau Settings de l'interface s'adapte au rôle : l'admin peut appliquer une amélioration sur commande. |
+
+## Tech Stack
+
+- **Frontend:** Vue 3, Vue Router, TypeScript, Vite, Canvas
+- **Backend:** Node.js, Express, JavaScript
+- **Base de données:** SQLite (`better-sqlite3`)
 
