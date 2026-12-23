@@ -889,7 +889,7 @@ function frame(now: number) {
   hud.state = state;
   hud.kills = kills;
 
-  music.volume = 0.3 * hud.volume;
+  music.volume = 0.3 * hud.volume / 3;
 }
 
 requestAnimationFrame(frame);
