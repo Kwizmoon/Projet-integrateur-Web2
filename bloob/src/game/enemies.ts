@@ -1,4 +1,4 @@
-import { enemies } from "./game/game";
+export const enemies: Enemy[] = [];
 
 export interface Target { x: number; y: number; r: number }
 

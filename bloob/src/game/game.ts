@@ -1,8 +1,9 @@
 import { hud, actions } from './hud.ts';
 import { pick3, UPGRADES, type Upgrade } from './upgrades.ts';
 import { api } from '../api.ts';
-import { createEnemy, createBoss, RedBoss, ShooterBoss, Grunt, BOSS_LEVEL, Projectile, EatingProjectile, type Enemy } from '../enemies.ts';
+import { enemies, createEnemy, createBoss, RedBoss, ShooterBoss, Grunt, BOSS_LEVEL, Projectile, EatingProjectile, type Enemy } from './enemies.ts';
 import { randomPotion, COLORS, POTION_INFO, type Potion } from './potions.ts';
+import { sounds, startMusic, stopMusic, restartMusic, updateVolume, playSound } from './audio.ts';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const title = document.getElementById('title') as HTMLElement;
@@ -13,33 +14,6 @@ startButton.addEventListener('click', () => {
   startButton.hidden = true;
   title.hidden = true;
 });
-
-const music = new Audio('/Arcade_Music.mp3');
-const deathSound = new Audio('/boop.mp3');
-const levelUpSound = new Audio('/levelup.mp3');
-const selectUpgrade = new Audio('/upgrade.mp3');
-const potionSound = new Audio('/potions.mp3');
-const gameOverSound = new Audio('/gameOver.mp3');
-const xpSound = new Audio('/xp-pick-uo.mp3');
-
-music.loop = true;
-music.volume = 0.3;
-deathSound.volume = 0.6;
-
-
-function startMusic() {
-  if (music.paused) music.play().catch((e) => console.log(e));
-}
-
-function playSound(base: HTMLAudioElement, volume = 0.6) {
-  try {
-    const son = base.cloneNode() as HTMLAudioElement;
-    son.volume = Math.min(1, volume * hud.volume);
-    son.play()?.catch((e) => console.log(e));
-  } catch (e) {
-    console.log(e);
-  }
-}
 
 // Le canvas remplit toujours la fenêtre
 
@@ -82,8 +56,7 @@ function start() {
   state = 'playing';
   level = 4;
   picked.length = 0;
-  music.currentTime = 0;
-  startMusic();
+  restartMusic();
   orbs.length = 0;
   xp = 0;
   xpNeeded = 5;
@@ -130,7 +103,6 @@ window.addEventListener('mousemove', (e) => {
 let redBossSpawned = false;
 let shooterBossSpawned = false;
 
-export const enemies: Enemy[] = [];
 const projectiles: Projectile[] = [];
 
 const MAX_ENEMIES = 40;
@@ -225,7 +197,7 @@ const ATTACK_BOOST_TIME = 10;
 let choices: Upgrade[] = [];
 
 function offerUpgrades() {
-  playSound(levelUpSound);
+  playSound(sounds.levelUp);
   choices = pick3();
   hud.choices = choices.map((c) => ({
     id: c.id,
@@ -240,7 +212,7 @@ function choose(i: number) {
   const c = choices[i];
   if (!c || state !== 'upgrade') return;
 
-  playSound(selectUpgrade);
+  playSound(sounds.upgrade);
 
   const before = player.r;
   c.apply(player);
@@ -538,7 +510,7 @@ function update(dt: number) {
     if (!p.touches(player)) continue;
 
     potions.splice(i, 1);
-    playSound(potionSound);
+    playSound(sounds.potion);
 
     popups.push({
       text: POTION_INFO[p.kind],
@@ -605,10 +577,7 @@ function hurtPlayer() {
   player.hp -= 1;
   playerFlash = PLAYER_FLASH_TIME;
 
-  const son = deathSound.cloneNode() as HTMLAudioElement;
-  son.volume = 0.6;
-  son.currentTime = 0.4;
-  son.play().catch((e) => console.log(e));
+  playSound(sounds.death, 0.6, 0.4);
 
   if (player.hp <= 0) {
     killPlayer();
@@ -619,8 +588,8 @@ function killPlayer() {
   player.hp = 0;
   endRun();
   state = 'gameover';
-  music.pause();
-  playSound(gameOverSound);
+  stopMusic();
+  playSound(sounds.gameOver);
 }
 
 function killEnemy(e: Enemy) {
@@ -889,7 +858,7 @@ function frame(now: number) {
   hud.state = state;
   hud.kills = kills;
 
-  music.volume = 0.3 * hud.volume / 2;
+  updateVolume();
 }
 
 requestAnimationFrame(frame);
