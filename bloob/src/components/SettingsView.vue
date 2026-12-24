@@ -3,7 +3,10 @@ import { ref, watch, onMounted, computed } from 'vue';
 import { hud, actions } from '../game/hud.ts';
 import { UPGRADES } from '../game/upgrades.ts';
 import { getUser, logout, api, deleteUser } from '../api.ts';
+import { useRouter } from 'vue-router';
 
+
+const router = useRouter();
 const user = ref<{ id: number; username: string; role: 'player' | 'admin' } | null>(null);
 const open = ref(false);
 const message = ref('');
@@ -90,7 +93,7 @@ function grant(id: string, name: string) {
 
 function signOut() {
   logout();
-  window.location.href = '/login'; 
+  window.location.href = '/login' // href reloads the page, better than router in this case
 }
 
 
@@ -115,7 +118,7 @@ const sortedPlayers = computed(() =>
     <div class="panels">
         <div class="panel">
             <h1>Settings</h1>
-            <p>Signed in as {{ user?.username }} ({{ user?.role }})</p>
+            <p v-if="user">Signed in as {{ user?.username }} ({{ user?.role }})</p>
 
             <!-- everyone -->
             <h3></h3>
@@ -155,20 +158,20 @@ const sortedPlayers = computed(() =>
             </template>
 
             <p>{{ message }}</p>
-            <div class="row">
-                
-                <button @click="settingClick(); signOut()" style="font: 16px 'Pixelify Sans', monospace">Sign out</button>
-                
+            <div class="row">         
+                <button @click="settingClick(); signOut()" style="font: 16px 'Pixelify Sans', monospace">{{ user ? 'Sign out' : 'Login' }}</button>
             </div>
 
-            <div class="row" v-if="!confirmingDelete">
-              <button @click="settingClick(); confirmDelete()" style="font: 16px 'Pixelify Sans', monospace">Delete account</button>
+            <div class="row" v-if="user && !confirmingDelete">
+              <button @click="settingClick(); confirmDelete()" style="font: 16px 'Pixelify Sans', monospace; background-color: #FF7F7F;">Delete account</button>
             </div>
+
 
         </div>
 
         <div v-if="open" class="panel2">
             <h1>Leaderboard</h1>
+            <p v-if="!user" style="color: grey;">Login to view</p>
             <table class="leaderboard">
                 <thead>
                 <tr>
