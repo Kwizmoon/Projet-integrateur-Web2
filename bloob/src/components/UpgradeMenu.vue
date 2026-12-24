@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { hud, actions } from '../hud'; // même chemin que dans HUD.vue
+import { hud, actions } from '../game/hud'; // même chemin que dans HUD.vue
 </script>
 
 <template>

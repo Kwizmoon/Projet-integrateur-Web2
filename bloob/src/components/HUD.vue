@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { computed } from 'vue';
-import { hud } from '../hud';
+import { hud } from '../game/hud';
 
 const xpPct = computed(() => Math.min(100, (hud.xp / hud.xpNeeded) * 100));
 const hpPct = computed(() => Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)));

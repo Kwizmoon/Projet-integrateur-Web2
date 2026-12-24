@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import HUD from './HUD.vue';
-import UpgradeMenu from './UpgradeMenu.vue';
-import SettingsView from './SettingsView.vue';
-import { hud } from '../hud';
+import HUD from '../components/HUD.vue';
+import UpgradeMenu from '../components/UpgradeMenu.vue';
+import SettingsView from '../components/SettingsView.vue';
+import { hud } from '../game/hud.ts';
 
 const startSound = new Audio('/start.mp3');
 startSound.preload = 'auto';
@@ -17,7 +17,7 @@ function startClick(){
 
 
 onMounted(() => {
-  import('../game'); 
+  import('../game/game.ts'); 
 });
 </script>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue';
-import { hud, actions } from '../hud';
-import { UPGRADES } from '../upgrades';
+import { hud, actions } from '../game/hud.ts';
+import { UPGRADES } from '../game/upgrades.ts';
 import { getUser, logout, api, deleteUser } from '../api.ts';
 
 const user = ref<{ id: number; username: string; role: 'player' | 'admin' } | null>(null);

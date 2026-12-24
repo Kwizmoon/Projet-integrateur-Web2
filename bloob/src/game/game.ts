@@ -1,8 +1,8 @@
-import { hud, actions } from './hud';
-import { pick3, UPGRADES, type Upgrade } from './upgrades';
-import { api } from './api.ts';
-import { createEnemy, createBoss, RedBoss, ShooterBoss, Grunt, BOSS_LEVEL, Projectile, EatingProjectile, type Enemy } from './enemies';
-import { randomPotion, COLORS, POTION_INFO, type Potion } from './potions';
+import { hud, actions } from './hud.ts';
+import { pick3, UPGRADES, type Upgrade } from './upgrades.ts';
+import { api } from '../api.ts';
+import { createEnemy, createBoss, RedBoss, ShooterBoss, Grunt, BOSS_LEVEL, Projectile, EatingProjectile, type Enemy } from '../enemies.ts';
+import { randomPotion, COLORS, POTION_INFO, type Potion } from './potions.ts';
 
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const title = document.getElementById('title') as HTMLElement;

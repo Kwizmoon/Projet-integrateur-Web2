@@ -1,4 +1,4 @@
-import { enemies } from "./game";
+import { enemies } from "./game/game";
 
 export interface Target { x: number; y: number; r: number }
 
