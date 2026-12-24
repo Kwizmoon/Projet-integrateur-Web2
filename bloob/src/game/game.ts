@@ -54,7 +54,7 @@ function start() {
   survived = 0;
   invuln = 0;
   state = 'playing';
-  level = 4;
+  level = 1;
   picked.length = 0;
   restartMusic();
   orbs.length = 0;
@@ -862,5 +862,3 @@ function frame(now: number) {
 }
 
 requestAnimationFrame(frame);
-
-// start();
